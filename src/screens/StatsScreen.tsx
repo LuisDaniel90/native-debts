@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   SafeAreaView,
+  StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
@@ -30,20 +31,20 @@ export const StatsScreen: React.FC = () => {
   const progressPercent = totalOriginal > 0 ? (totalPaid / totalOriginal) * 100 : 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-4 pt-4 pb-2">
-        <Text className="text-2xl font-bold text-gray-900">Estadisticas</Text>
-        <Text className="text-base text-gray-500 mt-1">Resumen de tus finanzas</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Estadisticas</Text>
+        <Text style={styles.headerSubtitle}>Resumen de tus finanzas</Text>
       </View>
 
-      <ScrollView className="flex-1 px-4" showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Balance Card */}
-        <View className={`rounded-2xl p-5 items-center mb-4 ${balance >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}>
-          <Text className="text-sm text-white/80">Balance Total</Text>
-          <Text className="text-3xl font-bold text-white my-2">
+        <View style={[styles.balanceCard, { backgroundColor: balance >= 0 ? '#10B981' : '#EF4444' }]}>
+          <Text style={styles.balanceLabel}>Balance Total</Text>
+          <Text style={styles.balanceAmount}>
             {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
           </Text>
-          <Text className="text-sm text-white/80">
+          <Text style={styles.balanceDescription}>
             {balance >= 0
               ? 'Tienes saldo a favor'
               : 'Debes mas de lo que te deben'
@@ -52,111 +53,108 @@ export const StatsScreen: React.FC = () => {
         </View>
 
         {/* Quick Stats */}
-        <View className="flex-row gap-3 mb-6">
-          <View className="flex-1 bg-white rounded-2xl p-4 items-center">
-            <View className="w-11 h-11 bg-red-500 rounded-xl items-center justify-center mb-2">
+        <View style={styles.quickStatsRow}>
+          <View style={styles.quickStatCard}>
+            <View style={styles.quickStatIconRed}>
               <Ionicons name="arrow-up" size={20} color="#FFFFFF" />
             </View>
-            <Text className="text-xs text-gray-400 mb-1 text-center">Total que debo</Text>
-            <Text className="text-lg font-bold text-red-500">
+            <Text style={styles.quickStatLabel}>Total que debo</Text>
+            <Text style={styles.quickStatAmountRed}>
               {formatCurrency(totalOwed)}
             </Text>
           </View>
 
-          <View className="flex-1 bg-white rounded-2xl p-4 items-center">
-            <View className="w-11 h-11 bg-emerald-500 rounded-xl items-center justify-center mb-2">
+          <View style={styles.quickStatCard}>
+            <View style={styles.quickStatIconGreen}>
               <Ionicons name="arrow-down" size={20} color="#FFFFFF" />
             </View>
-            <Text className="text-xs text-gray-400 mb-1 text-center">Total que me deben</Text>
-            <Text className="text-lg font-bold text-emerald-500">
+            <Text style={styles.quickStatLabel}>Total que me deben</Text>
+            <Text style={styles.quickStatAmountGreen}>
               {formatCurrency(totalLent)}
             </Text>
           </View>
         </View>
 
         {/* Metrics Grid */}
-        <Text className="text-lg font-semibold text-gray-900 mb-3">Metricas</Text>
-        <View className="flex-row flex-wrap gap-3 mb-6">
-          <View className="w-[47%] bg-white rounded-2xl p-4 items-center">
+        <Text style={styles.sectionTitle}>Metricas</Text>
+        <View style={styles.metricsGrid}>
+          <View style={styles.metricCard}>
             <Ionicons name="people" size={24} color="#6366F1" />
-            <Text className="text-2xl font-bold text-gray-900 my-2">{people.length}</Text>
-            <Text className="text-sm text-gray-500">Personas</Text>
+            <Text style={styles.metricValue}>{people.length}</Text>
+            <Text style={styles.metricLabel}>Personas</Text>
           </View>
 
-          <View className="w-[47%] bg-white rounded-2xl p-4 items-center">
+          <View style={styles.metricCard}>
             <Ionicons name="document-text" size={24} color="#3B82F6" />
-            <Text className="text-2xl font-bold text-gray-900 my-2">{activeDebts.length}</Text>
-            <Text className="text-sm text-gray-500">Deudas activas</Text>
+            <Text style={styles.metricValue}>{activeDebts.length}</Text>
+            <Text style={styles.metricLabel}>Deudas activas</Text>
           </View>
 
-          <View className="w-[47%] bg-white rounded-2xl p-4 items-center">
+          <View style={styles.metricCard}>
             <Ionicons name="checkmark-circle" size={24} color="#10B981" />
-            <Text className="text-2xl font-bold text-gray-900 my-2">{paidDebts.length}</Text>
-            <Text className="text-sm text-gray-500">Pagadas</Text>
+            <Text style={styles.metricValue}>{paidDebts.length}</Text>
+            <Text style={styles.metricLabel}>Pagadas</Text>
           </View>
 
-          <View className="w-[47%] bg-white rounded-2xl p-4 items-center">
+          <View style={styles.metricCard}>
             <Ionicons name="alert-circle" size={24} color="#EF4444" />
-            <Text className="text-2xl font-bold text-gray-900 my-2">{overdueDebts.length}</Text>
-            <Text className="text-sm text-gray-500">Vencidas</Text>
+            <Text style={styles.metricValue}>{overdueDebts.length}</Text>
+            <Text style={styles.metricLabel}>Vencidas</Text>
           </View>
         </View>
 
         {/* Progress Section */}
-        <Text className="text-lg font-semibold text-gray-900 mb-3">Progreso de pagos</Text>
-        <View className="bg-white rounded-2xl p-5 mb-6">
-          <View className="flex-row justify-between items-center mb-3">
-            <Text className="text-base font-semibold text-gray-900">Total movido</Text>
-            <Text className="text-lg font-bold text-gray-900">{formatCurrency(totalOriginal)}</Text>
+        <Text style={styles.sectionTitle}>Progreso de pagos</Text>
+        <View style={styles.progressCard}>
+          <View style={styles.progressHeader}>
+            <Text style={styles.progressTitle}>Total movido</Text>
+            <Text style={styles.progressAmount}>{formatCurrency(totalOriginal)}</Text>
           </View>
 
-          <View className="mb-3">
-            <View className="h-3 bg-gray-200 rounded-full overflow-hidden">
-              <View
-                className="h-full bg-emerald-500 rounded-full"
-                style={{ width: `${progressPercent}%` }}
-              />
+          <View style={styles.progressBarContainer}>
+            <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
             </View>
           </View>
 
-          <View className="flex-row justify-around">
-            <View className="flex-row items-center gap-1">
-              <View className="w-2 h-2 rounded-full bg-emerald-500" />
-              <Text className="text-sm text-gray-500">Pagado</Text>
-              <Text className="text-sm font-semibold text-gray-900">{formatCurrency(totalPaid)}</Text>
+          <View style={styles.progressLegend}>
+            <View style={styles.progressLegendItem}>
+              <View style={styles.progressLegendDotGreen} />
+              <Text style={styles.progressLegendLabel}>Pagado</Text>
+              <Text style={styles.progressLegendValue}>{formatCurrency(totalPaid)}</Text>
             </View>
-            <View className="flex-row items-center gap-1">
-              <View className="w-2 h-2 rounded-full bg-gray-200" />
-              <Text className="text-sm text-gray-500">Pendiente</Text>
-              <Text className="text-sm font-semibold text-gray-900">{formatCurrency(totalOriginal - totalPaid)}</Text>
+            <View style={styles.progressLegendItem}>
+              <View style={styles.progressLegendDotGray} />
+              <Text style={styles.progressLegendLabel}>Pendiente</Text>
+              <Text style={styles.progressLegendValue}>{formatCurrency(totalOriginal - totalPaid)}</Text>
             </View>
           </View>
         </View>
 
         {/* Distribution */}
-        <Text className="text-lg font-semibold text-gray-900 mb-3">Distribucion</Text>
-        <View className="bg-white rounded-2xl p-5 mb-8">
-          <View className="flex-row justify-between items-center">
-            <View className="flex-row items-center gap-2">
-              <View className="w-3 h-3 rounded-full bg-red-500" />
-              <Text className="text-base text-gray-900">Deudas que debo</Text>
+        <Text style={styles.sectionTitle}>Distribucion</Text>
+        <View style={styles.distributionCard}>
+          <View style={styles.distributionRow}>
+            <View style={styles.distributionLeft}>
+              <View style={styles.distributionDotRed} />
+              <Text style={styles.distributionLabel}>Deudas que debo</Text>
             </View>
-            <View className="items-end">
-              <Text className="text-lg font-bold text-gray-900">{owedDebts.length}</Text>
-              <Text className="text-sm text-gray-500">{formatCurrency(totalOwed)}</Text>
+            <View style={styles.distributionRight}>
+              <Text style={styles.distributionCount}>{owedDebts.length}</Text>
+              <Text style={styles.distributionAmount}>{formatCurrency(totalOwed)}</Text>
             </View>
           </View>
 
-          <View className="h-px bg-gray-100 my-4" />
+          <View style={styles.distributionDivider} />
 
-          <View className="flex-row justify-between items-center">
-            <View className="flex-row items-center gap-2">
-              <View className="w-3 h-3 rounded-full bg-emerald-500" />
-              <Text className="text-base text-gray-900">Deudas que me deben</Text>
+          <View style={styles.distributionRow}>
+            <View style={styles.distributionLeft}>
+              <View style={styles.distributionDotGreen} />
+              <Text style={styles.distributionLabel}>Deudas que me deben</Text>
             </View>
-            <View className="items-end">
-              <Text className="text-lg font-bold text-gray-900">{lentDebts.length}</Text>
-              <Text className="text-sm text-gray-500">{formatCurrency(totalLent)}</Text>
+            <View style={styles.distributionRight}>
+              <Text style={styles.distributionCount}>{lentDebts.length}</Text>
+              <Text style={styles.distributionAmount}>{formatCurrency(totalLent)}</Text>
             </View>
           </View>
         </View>
@@ -164,3 +162,239 @@ export const StatsScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  scrollView: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+  balanceCard: {
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  balanceLabel: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  balanceAmount: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginVertical: 8,
+  },
+  balanceDescription: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  quickStatsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  quickStatCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+  },
+  quickStatIconRed: {
+    width: 44,
+    height: 44,
+    backgroundColor: '#EF4444',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  quickStatIconGreen: {
+    width: 44,
+    height: 44,
+    backgroundColor: '#10B981',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  quickStatLabel: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  quickStatAmountRed: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#EF4444',
+  },
+  quickStatAmountGreen: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#10B981',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 12,
+  },
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 24,
+  },
+  metricCard: {
+    width: '47%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+  },
+  metricValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#111827',
+    marginVertical: 8,
+  },
+  metricLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  progressCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 24,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  progressTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  progressAmount: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  progressBarContainer: {
+    marginBottom: 12,
+  },
+  progressBarBg: {
+    height: 12,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#10B981',
+    borderRadius: 6,
+  },
+  progressLegend: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  progressLegendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  progressLegendDotGreen: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#10B981',
+  },
+  progressLegendDotGray: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#E5E7EB',
+  },
+  progressLegendLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  progressLegendValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  distributionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 32,
+  },
+  distributionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  distributionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  distributionDotRed: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#EF4444',
+  },
+  distributionDotGreen: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: '#10B981',
+  },
+  distributionLabel: {
+    fontSize: 16,
+    color: '#111827',
+  },
+  distributionRight: {
+    alignItems: 'flex-end',
+  },
+  distributionCount: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  distributionAmount: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  distributionDivider: {
+    height: 1,
+    backgroundColor: '#F3F4F6',
+    marginVertical: 16,
+  },
+});

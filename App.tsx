@@ -1,4 +1,3 @@
-import "./global.css";
 import React, { useEffect } from 'react';
 import { StatusBar, View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';

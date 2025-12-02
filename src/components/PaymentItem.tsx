@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Payment } from '../types';
 import { formatCurrency, formatDate } from '../utils/format';
@@ -11,28 +11,67 @@ interface PaymentItemProps {
 
 export const PaymentItem: React.FC<PaymentItemProps> = ({ payment, onDelete }) => {
   return (
-    <View className="flex-row items-center bg-white rounded-xl p-4 mb-2 shadow-sm">
-      <View className="w-10 h-10 bg-emerald-500 rounded-xl items-center justify-center mr-3">
+    <View style={styles.container}>
+      <View style={styles.iconContainer}>
         <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
       </View>
 
-      <View className="flex-1">
-        <Text className="text-lg font-bold text-emerald-600">
-          {formatCurrency(payment.amount)}
-        </Text>
-        <Text className="text-sm text-gray-500 mt-0.5">
-          {formatDate(payment.date)}
-        </Text>
-        {payment.note && (
-          <Text className="text-sm text-gray-400 mt-1 italic">
-            {payment.note}
-          </Text>
-        )}
+      <View style={styles.content}>
+        <Text style={styles.amount}>{formatCurrency(payment.amount)}</Text>
+        <Text style={styles.date}>{formatDate(payment.date)}</Text>
+        {payment.note && <Text style={styles.note}>{payment.note}</Text>}
       </View>
 
-      <TouchableOpacity onPress={onDelete} className="p-2">
+      <TouchableOpacity onPress={onDelete} style={styles.deleteButton}>
         <Ionicons name="trash-outline" size={18} color="#EF4444" />
       </TouchableOpacity>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  iconContainer: {
+    width: 40,
+    height: 40,
+    backgroundColor: '#10B981',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  content: {
+    flex: 1,
+  },
+  amount: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#10B981',
+  },
+  date: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  note: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    marginTop: 4,
+    fontStyle: 'italic',
+  },
+  deleteButton: {
+    padding: 8,
+  },
+});

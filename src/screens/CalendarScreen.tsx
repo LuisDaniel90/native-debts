@@ -5,6 +5,7 @@ import {
   FlatList,
   SafeAreaView,
   TouchableOpacity,
+  StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
@@ -70,51 +71,52 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
     return (
       <TouchableOpacity
         key={debt.id}
-        className={`bg-white rounded-xl mb-2 flex-row overflow-hidden ${isOverdue ? 'border border-red-200' : ''}`}
+        style={[styles.debtCard, isOverdue && styles.debtCardOverdue]}
         onPress={() => navigation.navigate('DebtDetail', { debtId: debt.id })}
         activeOpacity={0.7}
       >
-        <View className={`w-1 ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`} />
+        <View style={[styles.debtIndicator, { backgroundColor: isOwed ? '#EF4444' : '#10B981' }]} />
 
-        <View className="flex-1 p-4">
-          <View className="flex-row justify-between items-start">
-            <View className="flex-row items-center flex-1">
+        <View style={styles.debtContent}>
+          <View style={styles.debtHeader}>
+            <View style={styles.debtPersonInfo}>
               <Avatar name={person.name} type={person.type} size="small" />
-              <View className="ml-2 flex-1">
-                <Text className="text-base font-semibold text-gray-900">{person.name}</Text>
-                <Text className="text-sm text-gray-500 mt-0.5" numberOfLines={1}>
+              <View style={styles.debtPersonDetails}>
+                <Text style={styles.debtPersonName}>{person.name}</Text>
+                <Text style={styles.debtDescription} numberOfLines={1}>
                   {debt.description}
                 </Text>
               </View>
             </View>
 
-            <View className="items-end">
-              <Text className={`text-lg font-bold ${isOwed ? 'text-red-500' : 'text-emerald-500'}`}>
+            <View style={styles.debtAmountContainer}>
+              <Text style={[styles.debtAmount, { color: isOwed ? '#EF4444' : '#10B981' }]}>
                 {formatCurrency(debt.currentBalance)}
               </Text>
-              <Text className={`text-xs font-medium ${isOwed ? 'text-red-500' : 'text-emerald-500'}`}>
+              <Text style={[styles.debtType, { color: isOwed ? '#EF4444' : '#10B981' }]}>
                 {isOwed ? 'Debo' : 'Me debe'}
               </Text>
             </View>
           </View>
 
-          <View className="flex-row justify-between items-center mt-3 pt-3 border-t border-gray-100">
-            <View className="flex-row items-center gap-1">
+          <View style={styles.debtFooter}>
+            <View style={styles.debtDateInfo}>
               <Ionicons
                 name={isOverdue ? 'alert-circle' : 'calendar'}
                 size={16}
                 color={isOverdue ? '#EF4444' : '#F59E0B'}
               />
-              <Text className={`text-sm ${isOverdue ? 'text-red-500' : 'text-gray-500'}`}>
+              <Text style={[styles.debtDate, isOverdue && styles.debtDateOverdue]}>
                 {formatDate(debt.dueDate!)}
               </Text>
             </View>
 
-            <View className={`px-2 py-1 rounded-full ${
-              isOverdue ? 'bg-red-100' :
-              daysRemaining <= 3 ? 'bg-amber-100' : 'bg-primary/15'
-            }`}>
-              <Text className="text-xs font-semibold text-gray-900">
+            <View style={[
+              styles.daysRemaining,
+              isOverdue ? styles.daysRemainingOverdue :
+              daysRemaining <= 3 ? styles.daysRemainingWarning : styles.daysRemainingNormal
+            ]}>
+              <Text style={styles.daysRemainingText}>
                 {isOverdue
                   ? `${Math.abs(daysRemaining)} dias vencido`
                   : daysRemaining === 0
@@ -134,10 +136,10 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
   const hasContent = overdueDebts.length > 0 || upcomingDebts.length > 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <View className="px-4 pt-4 pb-2">
-        <Text className="text-2xl font-bold text-gray-900">Vencimientos</Text>
-        <Text className="text-base text-gray-500 mt-1">Proximos 30 dias</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Vencimientos</Text>
+        <Text style={styles.headerSubtitle}>Proximos 30 dias</Text>
       </View>
 
       {!hasContent ? (
@@ -155,17 +157,18 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
             ...upcomingDebts.map(d => ({ type: 'debt', debt: d, overdue: false })),
           ]}
           keyExtractor={(item, index) => item.type === 'header' ? `header-${index}` : (item as any).debt.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             if (item.type === 'header') {
               return (
-                <View className="flex-row items-center mt-4 mb-3">
-                  <Text className="text-lg font-semibold text-gray-900">{(item as any).title}</Text>
-                  <View className={`ml-2 px-2 py-0.5 rounded-full ${
-                    (item as any).title === 'Vencidas' ? 'bg-red-500' : 'bg-primary'
-                  }`}>
-                    <Text className="text-xs font-semibold text-white">{(item as any).count}</Text>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>{(item as any).title}</Text>
+                  <View style={[
+                    styles.sectionCount,
+                    (item as any).title === 'Vencidas' ? styles.sectionCountOverdue : styles.sectionCountNormal
+                  ]}>
+                    <Text style={styles.sectionCountText}>{(item as any).count}</Text>
                   </View>
                 </View>
               );
@@ -177,3 +180,150 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  sectionCount: {
+    marginLeft: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 9999,
+  },
+  sectionCountOverdue: {
+    backgroundColor: '#EF4444',
+  },
+  sectionCountNormal: {
+    backgroundColor: '#6366F1',
+  },
+  sectionCountText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  debtCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 8,
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
+  debtCardOverdue: {
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  debtIndicator: {
+    width: 4,
+  },
+  debtContent: {
+    flex: 1,
+    padding: 16,
+  },
+  debtHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  debtPersonInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  debtPersonDetails: {
+    marginLeft: 8,
+    flex: 1,
+  },
+  debtPersonName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  debtDescription: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  debtAmountContainer: {
+    alignItems: 'flex-end',
+  },
+  debtAmount: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  debtType: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  debtFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  debtDateInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  debtDate: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  debtDateOverdue: {
+    color: '#EF4444',
+  },
+  daysRemaining: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 9999,
+  },
+  daysRemainingOverdue: {
+    backgroundColor: '#FEE2E2',
+  },
+  daysRemainingWarning: {
+    backgroundColor: '#FEF3C7',
+  },
+  daysRemainingNormal: {
+    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+  },
+  daysRemainingText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#111827',
+  },
+});

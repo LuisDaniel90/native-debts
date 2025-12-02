@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCurrency } from '../utils/format';
 
@@ -13,33 +13,95 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({ totalOwed, totalLent }
   const isPositive = balance >= 0;
 
   return (
-    <View className="bg-gray-900 rounded-3xl p-5 mb-4">
-      {/* Balance principal */}
-      <View className="items-center mb-6">
-        <Text className="text-gray-400 text-sm mb-1">Balance total</Text>
-        <Text className={`text-4xl font-bold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+    <View style={styles.container}>
+      <View style={styles.balanceSection}>
+        <Text style={styles.balanceLabel}>Balance total</Text>
+        <Text style={[styles.balanceValue, { color: isPositive ? '#34D399' : '#F87171' }]}>
           {isPositive ? '+' : ''}{formatCurrency(balance)}
         </Text>
       </View>
 
-      {/* Detalles */}
-      <View className="flex-row">
-        <View className="flex-1 items-center py-3 border-r border-gray-700">
-          <View className="w-10 h-10 bg-red-500/20 rounded-xl items-center justify-center mb-2">
+      <View style={styles.detailsRow}>
+        <View style={styles.detailItem}>
+          <View style={styles.iconContainerRed}>
             <Ionicons name="arrow-up" size={20} color="#EF4444" />
           </View>
-          <Text className="text-gray-400 text-xs mb-1">Debo</Text>
-          <Text className="text-white text-lg font-semibold">{formatCurrency(totalOwed)}</Text>
+          <Text style={styles.detailLabel}>Debo</Text>
+          <Text style={styles.detailValue}>{formatCurrency(totalOwed)}</Text>
         </View>
 
-        <View className="flex-1 items-center py-3">
-          <View className="w-10 h-10 bg-emerald-500/20 rounded-xl items-center justify-center mb-2">
+        <View style={styles.divider} />
+
+        <View style={styles.detailItem}>
+          <View style={styles.iconContainerGreen}>
             <Ionicons name="arrow-down" size={20} color="#10B981" />
           </View>
-          <Text className="text-gray-400 text-xs mb-1">Me deben</Text>
-          <Text className="text-white text-lg font-semibold">{formatCurrency(totalLent)}</Text>
+          <Text style={styles.detailLabel}>Me deben</Text>
+          <Text style={styles.detailValue}>{formatCurrency(totalLent)}</Text>
         </View>
       </View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: '#111827',
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 16,
+  },
+  balanceSection: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  balanceLabel: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    marginBottom: 4,
+  },
+  balanceValue: {
+    fontSize: 36,
+    fontWeight: '700',
+  },
+  detailsRow: {
+    flexDirection: 'row',
+  },
+  detailItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  divider: {
+    width: 1,
+    backgroundColor: '#374151',
+  },
+  iconContainerRed: {
+    width: 40,
+    height: 40,
+    backgroundColor: 'rgba(239, 68, 68, 0.2)',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  iconContainerGreen: {
+    width: 40,
+    height: 40,
+    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  detailLabel: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    marginBottom: 4,
+  },
+  detailValue: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+});

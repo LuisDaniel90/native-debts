@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   SafeAreaView,
   Alert,
+  StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -66,18 +67,18 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
 
   const renderPersonItem = ({ item }: { item: Person }) => (
     <TouchableOpacity
-      className="flex-row items-center bg-white rounded-xl p-4 mb-2 shadow-sm"
+      style={styles.personCard}
       onPress={() => navigation.navigate('PersonDetail', { personId: item.id })}
     >
       <Avatar name={item.name} type={item.type} size="medium" />
-      <View className="flex-1 ml-3">
-        <Text className="text-base font-semibold text-gray-900">{item.name}</Text>
-        <Text className="text-sm text-gray-500 mt-1">
+      <View style={styles.personInfo}>
+        <Text style={styles.personName}>{item.name}</Text>
+        <Text style={styles.personDate}>
           Archivado: {item.archivedAt ? formatDate(item.archivedAt) : 'N/A'}
         </Text>
       </View>
       <TouchableOpacity
-        className="w-10 h-10 items-center justify-center bg-emerald-100 rounded-xl"
+        style={styles.restoreButton}
         onPress={() => handleUnarchivePerson(item)}
       >
         <Ionicons name="refresh-outline" size={20} color="#10B981" />
@@ -91,27 +92,27 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
 
     return (
       <TouchableOpacity
-        className="flex-row items-center bg-white rounded-xl p-4 mb-2 shadow-sm"
+        style={styles.debtCard}
         onPress={() => navigation.navigate('DebtDetail', { debtId: item.id })}
       >
-        <View className={`w-10 h-10 rounded-xl items-center justify-center ${isOwed ? 'bg-red-100' : 'bg-emerald-100'}`}>
+        <View style={[styles.debtIcon, isOwed ? styles.debtIconRed : styles.debtIconGreen]}>
           <Ionicons
             name={isOwed ? 'arrow-up' : 'arrow-down'}
             size={20}
             color={isOwed ? '#EF4444' : '#10B981'}
           />
         </View>
-        <View className="flex-1 ml-3">
-          <Text className="text-base font-semibold text-gray-900">{item.description}</Text>
-          <Text className="text-sm text-gray-500 mt-1">
+        <View style={styles.debtInfo}>
+          <Text style={styles.debtDescription}>{item.description}</Text>
+          <Text style={styles.debtPerson}>
             {person?.name || 'Desconocido'} - {formatCurrency(item.originalAmount)}
           </Text>
-          <Text className="text-xs text-gray-400 mt-1">
+          <Text style={styles.debtDate}>
             Archivado: {item.archivedAt ? formatDate(item.archivedAt) : 'N/A'}
           </Text>
         </View>
         <TouchableOpacity
-          className="w-10 h-10 items-center justify-center bg-emerald-100 rounded-xl"
+          style={styles.restoreButton}
           onPress={() => handleUnarchiveDebt(item)}
         >
           <Ionicons name="refresh-outline" size={20} color="#10B981" />
@@ -121,17 +122,17 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View className="px-4 pt-4 pb-2">
-        <Text className="text-2xl font-bold text-gray-900">Archivo</Text>
-        <Text className="text-base text-gray-500 mt-1">Elementos archivados</Text>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Archivo</Text>
+        <Text style={styles.headerSubtitle}>Elementos archivados</Text>
       </View>
 
       {/* Tabs */}
-      <View className="flex-row px-4 gap-2 mb-4">
+      <View style={styles.tabsContainer}>
         <TouchableOpacity
-          className={`flex-1 flex-row items-center justify-center gap-1 py-3 rounded-xl ${activeTab === 'people' ? 'bg-primary/15' : 'bg-white'}`}
+          style={[styles.tab, activeTab === 'people' && styles.tabActive]}
           onPress={() => setActiveTab('people')}
         >
           <Ionicons
@@ -139,12 +140,12 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
             size={18}
             color={activeTab === 'people' ? '#6366F1' : '#9CA3AF'}
           />
-          <Text className={`text-sm font-medium ${activeTab === 'people' ? 'text-primary' : 'text-gray-400'}`}>
+          <Text style={[styles.tabText, activeTab === 'people' && styles.tabTextActive]}>
             Personas ({archivedPeople.length})
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          className={`flex-1 flex-row items-center justify-center gap-1 py-3 rounded-xl ${activeTab === 'debts' ? 'bg-primary/15' : 'bg-white'}`}
+          style={[styles.tab, activeTab === 'debts' && styles.tabActive]}
           onPress={() => setActiveTab('debts')}
         >
           <Ionicons
@@ -152,7 +153,7 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
             size={18}
             color={activeTab === 'debts' ? '#6366F1' : '#9CA3AF'}
           />
-          <Text className={`text-sm font-medium ${activeTab === 'debts' ? 'text-primary' : 'text-gray-400'}`}>
+          <Text style={[styles.tabText, activeTab === 'debts' && styles.tabTextActive]}>
             Deudas ({archivedDebts.length})
           </Text>
         </TouchableOpacity>
@@ -164,7 +165,7 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
           data={archivedPeople}
           keyExtractor={item => item.id}
           renderItem={renderPersonItem}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, flexGrow: 1 }}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
@@ -179,7 +180,7 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
           data={archivedDebts}
           keyExtractor={item => item.id}
           renderItem={renderDebtItem}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, flexGrow: 1 }}
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
@@ -193,3 +194,137 @@ export const ArchivedScreen: React.FC<ArchivedScreenProps> = ({ navigation }) =>
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  tabsContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    gap: 8,
+    marginBottom: 16,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  tabActive: {
+    backgroundColor: 'rgba(99, 102, 241, 0.15)',
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#9CA3AF',
+  },
+  tabTextActive: {
+    color: '#6366F1',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    flexGrow: 1,
+  },
+  personCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  personInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  personName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  personDate: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  restoreButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#D1FAE5',
+    borderRadius: 12,
+  },
+  debtCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  debtIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  debtIconRed: {
+    backgroundColor: '#FEE2E2',
+  },
+  debtIconGreen: {
+    backgroundColor: '#D1FAE5',
+  },
+  debtInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  debtDescription: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  debtPerson: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  debtDate: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    marginTop: 4,
+  },
+});

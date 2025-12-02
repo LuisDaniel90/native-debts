@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Debt } from '../types';
 import { formatCurrency, formatDateShort } from '../utils/format';
@@ -17,76 +17,181 @@ export const DebtMiniCard: React.FC<DebtMiniCardProps> = ({ debt, onPress }) => 
   const isOverdue = hasDueDate && new Date(debt.dueDate!) < new Date() && !isPaid;
 
   return (
-    <TouchableOpacity
-      className="bg-white rounded-xl mb-3 flex-row items-center overflow-hidden shadow-sm"
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      {/* Indicador lateral */}
-      <View className={`w-1 self-stretch ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`} />
+    <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.7}>
+      <View style={[styles.indicator, { backgroundColor: isOwed ? '#EF4444' : '#10B981' }]} />
 
-      <View className="flex-1 p-4">
-        {/* Header */}
-        <View className="flex-row items-center justify-between mb-2">
-          <Text className="text-base font-semibold text-gray-900 flex-1" numberOfLines={1}>
-            {debt.description}
-          </Text>
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <Text style={styles.description} numberOfLines={1}>{debt.description}</Text>
           {isPaid && (
-            <View className="flex-row items-center gap-1 ml-2">
+            <View style={styles.paidBadge}>
               <Ionicons name="checkmark-circle" size={14} color="#10B981" />
-              <Text className="text-xs text-emerald-500 font-medium">Pagado</Text>
+              <Text style={styles.paidText}>Pagado</Text>
             </View>
           )}
         </View>
 
-        {/* Badges */}
-        <View className="flex-row items-center gap-2 mb-3">
-          <View className={`px-2 py-0.5 rounded-full ${isOwed ? 'bg-red-100' : 'bg-emerald-100'}`}>
-            <Text className={`text-xs font-semibold ${isOwed ? 'text-red-500' : 'text-emerald-600'}`}>
+        <View style={styles.badges}>
+          <View style={[styles.typeBadge, { backgroundColor: isOwed ? '#FEE2E2' : '#D1FAE5' }]}>
+            <Text style={[styles.typeBadgeText, { color: isOwed ? '#EF4444' : '#059669' }]}>
               {isOwed ? 'Debo' : 'Me debe'}
             </Text>
           </View>
 
           {hasDueDate && (
-            <View className={`flex-row items-center gap-1 ${isOverdue ? 'bg-red-50 px-1.5 py-0.5 rounded' : ''}`}>
-              <Ionicons
-                name="calendar-outline"
-                size={12}
-                color={isOverdue ? '#EF4444' : '#9CA3AF'}
-              />
-              <Text className={`text-xs ${isOverdue ? 'text-red-500 font-medium' : 'text-gray-400'}`}>
+            <View style={[styles.dateBadge, isOverdue && styles.overdueBadge]}>
+              <Ionicons name="calendar-outline" size={12} color={isOverdue ? '#EF4444' : '#9CA3AF'} />
+              <Text style={[styles.dateText, isOverdue && styles.overdueText]}>
                 {formatDateShort(debt.dueDate!)}
               </Text>
             </View>
           )}
         </View>
 
-        {/* Footer */}
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-baseline gap-1">
-            <Text className="text-lg font-bold text-gray-900">
-              {formatCurrency(debt.currentBalance)}
-            </Text>
-            <Text className="text-xs text-gray-400">
-              de {formatCurrency(debt.originalAmount)}
-            </Text>
+        <View style={styles.footer}>
+          <View style={styles.amounts}>
+            <Text style={styles.currentAmount}>{formatCurrency(debt.currentBalance)}</Text>
+            <Text style={styles.originalAmount}>de {formatCurrency(debt.originalAmount)}</Text>
           </View>
 
-          <View className="flex-row items-center gap-2">
-            <View className="w-14 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-              <View
-                className={`h-full rounded-full ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`}
-                style={{ width: `${progress}%` }}
-              />
+          <View style={styles.progressContainer}>
+            <View style={styles.progressBar}>
+              <View style={[
+                styles.progressFill,
+                { width: `${progress}%`, backgroundColor: isOwed ? '#EF4444' : '#10B981' }
+              ]} />
             </View>
-            <Text className="text-xs text-gray-400 w-8 text-right">
-              {progress.toFixed(0)}%
-            </Text>
+            <Text style={styles.progressText}>{progress.toFixed(0)}%</Text>
           </View>
         </View>
       </View>
 
-      <Ionicons name="chevron-forward" size={18} color="#D1D5DB" className="mr-3" />
+      <Ionicons name="chevron-forward" size={18} color="#D1D5DB" style={styles.chevron} />
     </TouchableOpacity>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  indicator: {
+    width: 4,
+    alignSelf: 'stretch',
+  },
+  content: {
+    flex: 1,
+    padding: 16,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  description: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+    flex: 1,
+  },
+  paidBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 8,
+  },
+  paidText: {
+    fontSize: 12,
+    color: '#10B981',
+    fontWeight: '500',
+  },
+  badges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  typeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  typeBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  overdueBadge: {
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  dateText: {
+    fontSize: 12,
+    color: '#9CA3AF',
+  },
+  overdueText: {
+    color: '#EF4444',
+    fontWeight: '500',
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  amounts: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  currentAmount: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  originalAmount: {
+    fontSize: 12,
+    color: '#9CA3AF',
+  },
+  progressContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  progressBar: {
+    width: 56,
+    height: 6,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  progressText: {
+    fontSize: 12,
+    color: '#9CA3AF',
+    width: 32,
+    textAlign: 'right',
+  },
+  chevron: {
+    marginRight: 12,
+  },
+});

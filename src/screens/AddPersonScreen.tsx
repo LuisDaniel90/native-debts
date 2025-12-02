@@ -10,6 +10,7 @@ import {
   Alert,
   ScrollView,
   ActivityIndicator,
+  StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -52,82 +53,52 @@ export const AddPersonScreen: React.FC<AddPersonScreenProps> = ({ navigation }) 
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        className="flex-1"
-      >
-        {/* Header */}
-        <View className="flex-row justify-between items-center px-4 py-4">
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            className="w-10 h-10 items-center justify-center"
-          >
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.flex}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.closeButton}>
             <Ionicons name="close" size={24} color="#374151" />
           </TouchableOpacity>
-          <Text className="text-lg font-semibold text-gray-900">Nueva Persona</Text>
-          <View className="w-10" />
+          <Text style={styles.headerTitle}>Nueva Persona</Text>
+          <View style={styles.placeholder} />
         </View>
 
         <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
+          style={styles.flex}
+          contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Avatar Preview */}
-          <View className="items-center my-8">
-            <View className={`w-24 h-24 rounded-full items-center justify-center ${type === 'company' ? 'bg-blue-500' : 'bg-primary'}`}>
-              <Ionicons
-                name={type === 'company' ? 'business' : 'person'}
-                size={40}
-                color="#FFFFFF"
-              />
+          <View style={styles.avatarContainer}>
+            <View style={[styles.avatar, { backgroundColor: type === 'company' ? '#3B82F6' : '#6366F1' }]}>
+              <Ionicons name={type === 'company' ? 'business' : 'person'} size={40} color="#FFFFFF" />
             </View>
           </View>
 
-          {/* Tipo */}
-          <Text className="text-sm font-medium text-gray-500 mb-3">Tipo</Text>
-          <View className="flex-row gap-3 mb-6">
+          <Text style={styles.label}>Tipo</Text>
+          <View style={styles.typeContainer}>
             <TouchableOpacity
-              className={`flex-1 flex-row items-center justify-center gap-2 py-4 rounded-xl ${type === 'person' ? 'bg-primary' : 'bg-white'}`}
+              style={[styles.typeButton, type === 'person' && styles.typeButtonActive]}
               onPress={() => setType('person')}
             >
-              <Ionicons
-                name="person"
-                size={22}
-                color={type === 'person' ? '#FFFFFF' : '#6B7280'}
-              />
-              <Text className={`text-base font-medium ${type === 'person' ? 'text-white' : 'text-gray-500'}`}>
-                Persona
-              </Text>
+              <Ionicons name="person" size={22} color={type === 'person' ? '#FFFFFF' : '#6B7280'} />
+              <Text style={[styles.typeButtonText, type === 'person' && styles.typeButtonTextActive]}>Persona</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              className={`flex-1 flex-row items-center justify-center gap-2 py-4 rounded-xl ${type === 'company' ? 'bg-blue-500' : 'bg-white'}`}
+              style={[styles.typeButton, type === 'company' && styles.typeButtonCompanyActive]}
               onPress={() => setType('company')}
             >
-              <Ionicons
-                name="business"
-                size={22}
-                color={type === 'company' ? '#FFFFFF' : '#6B7280'}
-              />
-              <Text className={`text-base font-medium ${type === 'company' ? 'text-white' : 'text-gray-500'}`}>
-                Empresa
-              </Text>
+              <Ionicons name="business" size={22} color={type === 'company' ? '#FFFFFF' : '#6B7280'} />
+              <Text style={[styles.typeButtonText, type === 'company' && styles.typeButtonTextActive]}>Empresa</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Nombre */}
-          <Text className="text-sm font-medium text-gray-500 mb-3">Nombre</Text>
-          <View className="flex-row items-center bg-white rounded-xl px-4 mb-8">
-            <Ionicons
-              name={type === 'company' ? 'business-outline' : 'person-outline'}
-              size={20}
-              color="#9CA3AF"
-            />
+          <Text style={styles.label}>Nombre</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name={type === 'company' ? 'business-outline' : 'person-outline'} size={20} color="#9CA3AF" />
             <TextInput
-              className="flex-1 py-4 ml-3 text-base text-gray-900"
+              style={styles.input}
               value={name}
               onChangeText={setName}
               placeholder={type === 'company' ? 'Nombre de la empresa' : 'Nombre de la persona'}
@@ -136,16 +107,15 @@ export const AddPersonScreen: React.FC<AddPersonScreenProps> = ({ navigation }) 
             />
           </View>
 
-          {/* Botón Guardar */}
           <TouchableOpacity
-            className={`py-4 rounded-xl items-center ${loading ? 'bg-gray-300' : 'bg-gray-900'}`}
+            style={[styles.saveButton, loading && styles.saveButtonDisabled]}
             onPress={handleSave}
             disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text className="text-white text-base font-semibold">Guardar y continuar</Text>
+              <Text style={styles.saveButtonText}>Guardar y continuar</Text>
             )}
           </TouchableOpacity>
         </ScrollView>
@@ -153,3 +123,113 @@ export const AddPersonScreen: React.FC<AddPersonScreenProps> = ({ navigation }) 
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  closeButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  placeholder: {
+    width: 40,
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+  },
+  avatarContainer: {
+    alignItems: 'center',
+    marginVertical: 32,
+  },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6B7280',
+    marginBottom: 12,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  typeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 16,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  typeButtonActive: {
+    backgroundColor: '#6366F1',
+  },
+  typeButtonCompanyActive: {
+    backgroundColor: '#3B82F6',
+  },
+  typeButtonText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#6B7280',
+  },
+  typeButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginBottom: 32,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 16,
+    marginLeft: 12,
+    fontSize: 16,
+    color: '#111827',
+  },
+  saveButton: {
+    backgroundColor: '#111827',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#D1D5DB',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

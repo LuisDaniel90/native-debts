@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle } from 'react-native';
+import { TouchableOpacity, Text, ActivityIndicator, StyleSheet, ViewStyle } from 'react-native';
 
 type ButtonVariant = 'primary' | 'success' | 'danger' | 'warning' | 'dark' | 'outline';
 type ButtonSize = 'small' | 'medium' | 'large';
@@ -15,19 +15,19 @@ interface ButtonProps {
   style?: ViewStyle;
 }
 
-const variantClasses: Record<ButtonVariant, { bg: string; text: string; disabled: string }> = {
-  primary: { bg: 'bg-primary', text: 'text-white', disabled: 'bg-gray-300' },
-  success: { bg: 'bg-emerald-500', text: 'text-white', disabled: 'bg-gray-300' },
-  danger: { bg: 'bg-red-500', text: 'text-white', disabled: 'bg-gray-300' },
-  warning: { bg: 'bg-amber-500', text: 'text-white', disabled: 'bg-gray-300' },
-  dark: { bg: 'bg-gray-900', text: 'text-white', disabled: 'bg-gray-300' },
-  outline: { bg: 'bg-transparent border border-gray-300', text: 'text-gray-700', disabled: 'bg-gray-100' },
+const variantColors: Record<ButtonVariant, { bg: string; text: string; disabled: string }> = {
+  primary: { bg: '#6366F1', text: '#FFFFFF', disabled: '#D1D5DB' },
+  success: { bg: '#10B981', text: '#FFFFFF', disabled: '#D1D5DB' },
+  danger: { bg: '#EF4444', text: '#FFFFFF', disabled: '#D1D5DB' },
+  warning: { bg: '#F59E0B', text: '#FFFFFF', disabled: '#D1D5DB' },
+  dark: { bg: '#111827', text: '#FFFFFF', disabled: '#D1D5DB' },
+  outline: { bg: 'transparent', text: '#374151', disabled: '#F3F4F6' },
 };
 
-const sizeClasses: Record<ButtonSize, { container: string; text: string }> = {
-  small: { container: 'py-2 px-4', text: 'text-sm' },
-  medium: { container: 'py-3 px-5', text: 'text-base' },
-  large: { container: 'py-4 px-6', text: 'text-lg' },
+const sizePadding: Record<ButtonSize, { vertical: number; horizontal: number; fontSize: number }> = {
+  small: { vertical: 8, horizontal: 16, fontSize: 14 },
+  medium: { vertical: 12, horizontal: 20, fontSize: 16 },
+  large: { vertical: 16, horizontal: 24, fontSize: 18 },
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -40,8 +40,8 @@ export const Button: React.FC<ButtonProps> = ({
   size = 'medium',
   style,
 }) => {
-  const variantStyle = variantClasses[variant];
-  const sizeStyle = sizeClasses[size];
+  const colors = variantColors[variant];
+  const padding = sizePadding[size];
   const isDisabled = disabled || loading;
 
   return (
@@ -49,21 +49,37 @@ export const Button: React.FC<ButtonProps> = ({
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.8}
-      className={`
-        ${isDisabled ? variantStyle.disabled : variantStyle.bg}
-        ${sizeStyle.container}
-        ${fullWidth ? 'w-full' : ''}
-        rounded-xl items-center justify-center
-      `}
-      style={style}
+      style={[
+        styles.button,
+        {
+          backgroundColor: isDisabled ? colors.disabled : colors.bg,
+          paddingVertical: padding.vertical,
+          paddingHorizontal: padding.horizontal,
+          width: fullWidth ? '100%' : undefined,
+          borderWidth: variant === 'outline' ? 1 : 0,
+          borderColor: '#D1D5DB',
+        },
+        style,
+      ]}
     >
       {loading ? (
         <ActivityIndicator color="#FFFFFF" size="small" />
       ) : (
-        <Text className={`${variantStyle.text} ${sizeStyle.text} font-semibold`}>
+        <Text style={[styles.text, { color: colors.text, fontSize: padding.fontSize }]}>
           {title}
         </Text>
       )}
     </TouchableOpacity>
   );
 };
+
+const styles = StyleSheet.create({
+  button: {
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  text: {
+    fontWeight: '600',
+  },
+});
