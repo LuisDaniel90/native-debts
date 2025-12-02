@@ -1,10 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PersonWithDebts } from '../types';
 import { Avatar } from './Avatar';
-import { colors, fontSize, borderRadius, spacing, shadows } from '../theme';
 import { formatCurrency } from '../utils/format';
 
 interface PersonCardProps {
@@ -15,140 +13,61 @@ interface PersonCardProps {
 export const PersonCard: React.FC<PersonCardProps> = ({ person, onPress }) => {
   const hasDebt = person.balance !== 0;
   const isPositive = person.balance > 0;
-  const balanceColor = isPositive ? colors.success : colors.danger;
-  const balanceGradient = isPositive ? colors.gradientSuccess : colors.gradientDanger;
   const activeDebtsCount = person.debts.filter(d => d.currentBalance > 0).length;
+  const hasAnyDebts = person.debts.length > 0;
 
   return (
     <TouchableOpacity
-      style={[styles.container, shadows.medium]}
+      className="bg-white rounded-2xl p-4 mb-3 flex-row items-center shadow-sm"
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <View style={styles.leftSection}>
-        <Avatar name={person.name} type={person.type} size="medium" />
-        <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>{person.name}</Text>
-          <View style={styles.badges}>
-            {person.type === 'company' && (
-              <View style={styles.badge}>
-                <Ionicons name="business-outline" size={12} color={colors.info} />
-                <Text style={styles.badgeText}>Empresa</Text>
-              </View>
-            )}
-            <View style={styles.badge}>
-              <Ionicons name="document-text-outline" size={12} color={colors.textMuted} />
-              <Text style={styles.badgeText}>
-                {activeDebtsCount} {activeDebtsCount === 1 ? 'deuda' : 'deudas'}
-              </Text>
+      <Avatar name={person.name} type={person.type} size="medium" />
+
+      <View className="flex-1 ml-3">
+        <Text className="text-base font-semibold text-gray-900" numberOfLines={1}>
+          {person.name}
+        </Text>
+        <View className="flex-row items-center mt-1 gap-2">
+          {person.type === 'company' && (
+            <View className="flex-row items-center gap-1">
+              <Ionicons name="business-outline" size={12} color="#6B7280" />
+              <Text className="text-xs text-gray-500">Empresa</Text>
             </View>
+          )}
+          <View className="flex-row items-center gap-1">
+            <Ionicons name="receipt-outline" size={12} color="#9CA3AF" />
+            <Text className="text-xs text-gray-400">
+              {activeDebtsCount > 0
+                ? `${activeDebtsCount} ${activeDebtsCount === 1 ? 'deuda activa' : 'deudas activas'}`
+                : 'Sin deudas activas'
+              }
+            </Text>
           </View>
         </View>
       </View>
 
-      <View style={styles.rightSection}>
+      <View className="items-end mr-2">
         {hasDebt ? (
           <>
-            <Text style={[styles.balanceLabel, { color: balanceColor }]}>
+            <Text className={`text-xs font-medium ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
               {isPositive ? 'Te debe' : 'Le debes'}
             </Text>
-            <LinearGradient
-              colors={balanceGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.balanceBadge}
-            >
-              <Text style={styles.balanceText}>
-                {formatCurrency(Math.abs(person.balance))}
-              </Text>
-            </LinearGradient>
+            <Text className={`text-lg font-bold ${isPositive ? 'text-emerald-600' : 'text-red-500'}`}>
+              {formatCurrency(Math.abs(person.balance))}
+            </Text>
           </>
-        ) : (
-          <View style={styles.evenBadge}>
-            <Ionicons name="checkmark-circle" size={16} color={colors.success} />
-            <Text style={styles.evenText}>A paz</Text>
+        ) : hasAnyDebts ? (
+          <View className="flex-row items-center gap-1">
+            <Ionicons name="checkmark-circle" size={18} color="#10B981" />
+            <Text className="text-sm text-emerald-600 font-medium">A paz</Text>
           </View>
+        ) : (
+          <Text className="text-sm text-gray-400">Agregar deuda</Text>
         )}
       </View>
 
-      <Ionicons
-        name="chevron-forward"
-        size={20}
-        color={colors.textLight}
-        style={styles.chevron}
-      />
+      <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
     </TouchableOpacity>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  leftSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  info: {
-    marginLeft: spacing.md,
-    flex: 1,
-  },
-  name: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
-  badges: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  badgeText: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-  },
-  rightSection: {
-    alignItems: 'flex-end',
-    marginRight: spacing.sm,
-  },
-  balanceLabel: {
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-    marginBottom: spacing.xs,
-  },
-  balanceBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  balanceText: {
-    color: colors.textOnGradient,
-    fontSize: fontSize.sm,
-    fontWeight: '700',
-  },
-  evenBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  evenText: {
-    fontSize: fontSize.sm,
-    color: colors.success,
-    fontWeight: '500',
-  },
-  chevron: {
-    marginLeft: spacing.xs,
-  },
-});

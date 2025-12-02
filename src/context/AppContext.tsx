@@ -7,16 +7,20 @@ const generateUUID = (): string => {
 };
 import {
   getAllPeople,
+  getArchivedPeople,
   insertPerson,
   updatePerson as updatePersonDb,
-  deletePersonById,
+  archivePerson as archivePersonDb,
+  unarchivePerson as unarchivePersonDb,
   getPersonById as getPersonByIdDb,
   getAllDebts,
+  getArchivedDebts,
   getDebtsByPersonId,
   insertDebt,
   updateDebtFields,
   updateDebtBalance,
-  deleteDebtById,
+  archiveDebt as archiveDebtDb,
+  unarchiveDebt as unarchiveDebtDb,
   getDebtById as getDebtByIdDb,
   insertPayment,
   deletePaymentById,
@@ -27,24 +31,28 @@ interface AppContextType {
   // Estado
   people: Person[];
   debts: Debt[];
+  archivedPeople: Person[];
+  archivedDebts: Debt[];
   loading: boolean;
 
   // Personas
   addPerson: (name: string, type: PersonType) => Promise<Person>;
   updatePerson: (id: string, updates: Partial<Omit<Person, 'id'>>) => Promise<void>;
-  deletePerson: (id: string) => Promise<void>;
+  archivePerson: (id: string) => Promise<void>;
+  unarchivePerson: (id: string) => Promise<void>;
   getPersonById: (id: string) => Person | undefined;
   getPeopleWithDebts: () => PersonWithDebts[];
 
   // Deudas
   addDebt: (personId: string, type: DebtType, description: string, amount: number, dueDate?: string) => Promise<void>;
   updateDebt: (id: string, updates: Partial<Omit<Debt, 'id' | 'payments'>>) => Promise<void>;
-  deleteDebt: (id: string) => Promise<void>;
+  archiveDebt: (id: string) => Promise<void>;
+  unarchiveDebt: (id: string) => Promise<void>;
   getDebtById: (id: string) => Debt | undefined;
   getDebtsByPerson: (personId: string) => Debt[];
 
   // Pagos
-  addPayment: (debtId: string, amount: number, note?: string) => Promise<void>;
+  addPayment: (debtId: string, amount: number, note?: string) => Promise<{ newBalance: number }>;
   addBulkPayment: (personId: string, type: DebtType, totalAmount: number, note?: string) => Promise<void>;
   deletePayment: (debtId: string, paymentId: string) => Promise<void>;
 
@@ -74,21 +82,22 @@ interface AppProviderProps {
 export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   const [people, setPeople] = useState<Person[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
+  const [archivedPeople, setArchivedPeople] = useState<Person[]>([]);
+  const [archivedDebts, setArchivedDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refreshData = useCallback(async () => {
-    const [loadedPeople, loadedDebts] = await Promise.all([
+    const [loadedPeople, loadedDebts, loadedArchivedPeople, loadedArchivedDebts] = await Promise.all([
       getAllPeople(),
       getAllDebts(),
+      getArchivedPeople(),
+      getArchivedDebts(),
     ]);
     setPeople(loadedPeople);
     setDebts(loadedDebts);
+    setArchivedPeople(loadedArchivedPeople);
+    setArchivedDebts(loadedArchivedDebts);
 
-    // DEBUG: Ver datos en consola
-    console.log('====== DATABASE DEBUG ======');
-    console.log('PEOPLE:', JSON.stringify(loadedPeople, null, 2));
-    console.log('DEBTS:', JSON.stringify(loadedDebts, null, 2));
-    console.log('============================');
   }, []);
 
   useEffect(() => {
@@ -109,6 +118,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       name,
       type,
       createdAt: new Date().toISOString(),
+      archived: false,
     };
 
     try {
@@ -126,13 +136,18 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     await refreshData();
   };
 
-  const deletePerson = async (id: string) => {
-    await deletePersonById(id);
+  const archivePerson = async (id: string) => {
+    await archivePersonDb(id);
+    await refreshData();
+  };
+
+  const unarchivePerson = async (id: string) => {
+    await unarchivePersonDb(id);
     await refreshData();
   };
 
   const getPersonById = (id: string) => {
-    return people.find(p => p.id === id);
+    return people.find(p => p.id === id) || archivedPeople.find(p => p.id === id);
   };
 
   const getPeopleWithDebts = (): PersonWithDebts[] => {
@@ -175,6 +190,7 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       currentBalance: amount,
       dueDate,
       createdAt: new Date().toISOString(),
+      archived: false,
     };
 
     await insertDebt(newDebt);
@@ -186,13 +202,18 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     await refreshData();
   };
 
-  const deleteDebt = async (id: string) => {
-    await deleteDebtById(id);
+  const archiveDebt = async (id: string) => {
+    await archiveDebtDb(id);
+    await refreshData();
+  };
+
+  const unarchiveDebt = async (id: string) => {
+    await unarchiveDebtDb(id);
     await refreshData();
   };
 
   const getDebtById = (id: string) => {
-    return debts.find(d => d.id === id);
+    return debts.find(d => d.id === id) || archivedDebts.find(d => d.id === id);
   };
 
   const getDebtsByPerson = (personId: string) => {
@@ -203,9 +224,9 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
   // PAGOS
   // =====================
 
-  const addPayment = async (debtId: string, amount: number, note?: string) => {
+  const addPayment = async (debtId: string, amount: number, note?: string): Promise<{ newBalance: number }> => {
     const debt = debts.find(d => d.id === debtId);
-    if (!debt) return;
+    if (!debt) return { newBalance: -1 };
 
     const payment: Payment = {
       id: generateUUID(),
@@ -220,6 +241,8 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
     await insertPayment(payment);
     await updateDebtBalance(debtId, newBalance);
     await refreshData();
+
+    return { newBalance };
   };
 
   // Pago en bulk - distribuye automaticamente a deudas mas antiguas
@@ -294,15 +317,19 @@ export const AppProvider: React.FC<AppProviderProps> = ({ children }) => {
       value={{
         people,
         debts,
+        archivedPeople,
+        archivedDebts,
         loading,
         addPerson,
         updatePerson,
-        deletePerson,
+        archivePerson,
+        unarchivePerson,
         getPersonById,
         getPeopleWithDebts,
         addDebt,
         updateDebt,
-        deleteDebt,
+        archiveDebt,
+        unarchiveDebt,
         getDebtById,
         getDebtsByPerson,
         addPayment,

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   SafeAreaView,
@@ -11,13 +10,11 @@ import {
   Platform,
   Alert,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
-import { GradientButton, Avatar } from '../components';
-import { colors, spacing, fontSize, borderRadius, shadows } from '../theme';
+import { Button, Avatar } from '../components';
 import { DebtType } from '../types';
 import { scheduleDebtReminder, scheduleDueDateNotification, requestPermissions } from '../services/notifications';
 
@@ -38,7 +35,7 @@ interface AddDebtScreenProps {
 
 export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route }) => {
   const { personId } = route.params;
-  const { getPersonById, addDebt, getDebtById } = useApp();
+  const { getPersonById, addDebt } = useApp();
   const person = getPersonById(personId);
 
   const [type, setType] = useState<DebtType>('lent');
@@ -50,8 +47,8 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
 
   if (!person) {
     return (
-      <SafeAreaView style={styles.container}>
-        <Text>Persona no encontrada</Text>
+      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
+        <Text className="text-gray-500">Persona no encontrada</Text>
       </SafeAreaView>
     );
   }
@@ -70,7 +67,6 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
 
     let finalDueDate: string | undefined;
     if (hasDueDate && dueDate) {
-      // Validar formato de fecha DD/MM/YYYY
       const dateMatch = dueDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
       if (!dateMatch) {
         Alert.alert('Error', 'Formato de fecha invalido. Usa DD/MM/YYYY');
@@ -89,12 +85,9 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
     try {
       await addDebt(personId, type, description.trim(), numericAmount, finalDueDate);
 
-      // Programar notificaciones si hay fecha de vencimiento
       if (finalDueDate) {
         const hasPermissions = await requestPermissions();
         if (hasPermissions) {
-          // Obtener la deuda recien creada (la mas reciente)
-          // Nota: En produccion seria mejor retornar el ID de addDebt
           const debt = {
             id: 'temp',
             personId,
@@ -105,6 +98,7 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
             dueDate: finalDueDate,
             createdAt: new Date().toISOString(),
             payments: [],
+            archived: false,
           };
           await scheduleDebtReminder(debt, person.name, 1);
           await scheduleDueDateNotification(debt, person.name);
@@ -120,7 +114,6 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
   };
 
   const formatDateInput = (text: string) => {
-    // Auto-formatear a DD/MM/YYYY
     const cleaned = text.replace(/\D/g, '');
     let formatted = '';
     if (cleaned.length > 0) {
@@ -136,153 +129,129 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-gray-50">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+        className="flex-1"
       >
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+        {/* Header */}
+        <View className="flex-row justify-between items-center px-4 py-4">
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            className="w-10 h-10 items-center justify-center"
+          >
+            <Ionicons name="arrow-back" size={24} color="#374151" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Nueva Deuda</Text>
-          <View style={styles.placeholder} />
+          <Text className="text-lg font-semibold text-gray-900">Nueva Deuda</Text>
+          <View className="w-10" />
         </View>
 
         <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* Persona seleccionada */}
-          <View style={styles.personPreview}>
+          <View className="flex-row items-center bg-white rounded-xl p-4 mb-6 shadow-sm">
             <Avatar name={person.name} type={person.type} size="small" />
-            <Text style={styles.personName}>{person.name}</Text>
+            <Text className="text-base font-semibold text-gray-900 ml-3">{person.name}</Text>
           </View>
 
           {/* Tipo de deuda */}
-          <Text style={styles.label}>Tipo de deuda</Text>
-          <View style={styles.typeContainer}>
+          <Text className="text-sm font-semibold text-gray-500 mb-2">Tipo de deuda</Text>
+          <View className="flex-row gap-3 mb-4">
             <TouchableOpacity
-              style={[styles.typeButton, shadows.small]}
+              className={`flex-1 items-center py-5 rounded-xl ${type === 'lent' ? 'bg-emerald-500' : 'bg-white'}`}
               onPress={() => setType('lent')}
             >
-              {type === 'lent' && (
-                <LinearGradient
-                  colors={colors.gradientSuccess}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
               <Ionicons
                 name="arrow-down"
                 size={22}
-                color={type === 'lent' ? colors.white : colors.success}
+                color={type === 'lent' ? '#FFFFFF' : '#10B981'}
               />
-              <Text style={[
-                styles.typeButtonText,
-                { color: type === 'lent' ? colors.white : colors.textSecondary }
-              ]}>
+              <Text className={`text-base font-semibold mt-2 ${type === 'lent' ? 'text-white' : 'text-gray-600'}`}>
                 Me debe
               </Text>
-              <Text style={[
-                styles.typeButtonSubtext,
-                { color: type === 'lent' ? 'rgba(255,255,255,0.7)' : colors.textMuted }
-              ]}>
+              <Text className={`text-xs mt-0.5 ${type === 'lent' ? 'text-white/70' : 'text-gray-400'}`}>
                 Le preste dinero
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.typeButton, shadows.small]}
+              className={`flex-1 items-center py-5 rounded-xl ${type === 'owe' ? 'bg-red-500' : 'bg-white'}`}
               onPress={() => setType('owe')}
             >
-              {type === 'owe' && (
-                <LinearGradient
-                  colors={colors.gradientDanger}
-                  style={StyleSheet.absoluteFill}
-                />
-              )}
               <Ionicons
                 name="arrow-up"
                 size={22}
-                color={type === 'owe' ? colors.white : colors.danger}
+                color={type === 'owe' ? '#FFFFFF' : '#EF4444'}
               />
-              <Text style={[
-                styles.typeButtonText,
-                { color: type === 'owe' ? colors.white : colors.textSecondary }
-              ]}>
+              <Text className={`text-base font-semibold mt-2 ${type === 'owe' ? 'text-white' : 'text-gray-600'}`}>
                 Le debo
               </Text>
-              <Text style={[
-                styles.typeButtonSubtext,
-                { color: type === 'owe' ? 'rgba(255,255,255,0.7)' : colors.textMuted }
-              ]}>
+              <Text className={`text-xs mt-0.5 ${type === 'owe' ? 'text-white/70' : 'text-gray-400'}`}>
                 Me presto dinero
               </Text>
             </TouchableOpacity>
           </View>
 
           {/* Descripcion */}
-          <Text style={styles.label}>Descripcion</Text>
-          <View style={[styles.inputContainer, shadows.small]}>
-            <Ionicons name="document-text-outline" size={20} color={colors.textMuted} />
+          <Text className="text-sm font-semibold text-gray-500 mb-2 mt-4">Descripcion</Text>
+          <View className="flex-row items-center bg-white rounded-xl px-4 gap-2">
+            <Ionicons name="document-text-outline" size={20} color="#9CA3AF" />
             <TextInput
-              style={styles.input}
+              className="flex-1 py-4 text-base text-gray-900"
               value={description}
               onChangeText={setDescription}
               placeholder="Ej: Prestamo para zapatos"
-              placeholderTextColor={colors.textLight}
+              placeholderTextColor="#9CA3AF"
             />
           </View>
 
           {/* Monto */}
-          <Text style={styles.label}>Monto</Text>
-          <View style={[styles.inputContainer, shadows.small]}>
-            <Text style={styles.currencySymbol}>$</Text>
+          <Text className="text-sm font-semibold text-gray-500 mb-2 mt-4">Monto</Text>
+          <View className="flex-row items-center bg-white rounded-xl px-4 gap-2">
+            <Text className="text-xl font-semibold text-gray-400">$</Text>
             <TextInput
-              style={[styles.input, styles.amountInput]}
+              className="flex-1 py-4 text-xl font-semibold text-gray-900"
               value={amount}
               onChangeText={setAmount}
               placeholder="0"
-              placeholderTextColor={colors.textLight}
+              placeholderTextColor="#9CA3AF"
               keyboardType="numeric"
             />
           </View>
 
-          {/* Fecha de vencimiento */}
+          {/* Toggle fecha de vencimiento */}
           <TouchableOpacity
-            style={styles.dueDateToggle}
+            className="flex-row justify-between items-center bg-white rounded-xl p-4 mt-6"
             onPress={() => setHasDueDate(!hasDueDate)}
           >
-            <View style={styles.dueDateToggleLeft}>
+            <View className="flex-row items-center gap-2">
               <Ionicons
                 name="calendar-outline"
                 size={22}
-                color={hasDueDate ? colors.primary : colors.textMuted}
+                color={hasDueDate ? '#6366F1' : '#9CA3AF'}
               />
-              <Text style={styles.dueDateToggleText}>Fecha de vencimiento</Text>
+              <Text className="text-base text-gray-900">Fecha de vencimiento</Text>
             </View>
-            <View style={[
-              styles.toggle,
-              hasDueDate && styles.toggleActive
-            ]}>
-              <View style={[
-                styles.toggleKnob,
-                hasDueDate && styles.toggleKnobActive
-              ]} />
+            <View className={`w-12 h-7 rounded-full p-0.5 ${hasDueDate ? 'bg-primary' : 'bg-gray-300'}`}>
+              <View
+                className={`w-6 h-6 rounded-full bg-white ${hasDueDate ? 'ml-5' : 'ml-0'}`}
+              />
             </View>
           </TouchableOpacity>
 
           {hasDueDate && (
-            <View style={[styles.inputContainer, shadows.small]}>
-              <Ionicons name="calendar" size={20} color={colors.primary} />
+            <View className="flex-row items-center bg-white rounded-xl px-4 gap-2 mt-3">
+              <Ionicons name="calendar" size={20} color="#6366F1" />
               <TextInput
-                style={styles.input}
+                className="flex-1 py-4 text-base text-gray-900"
                 value={dueDate}
                 onChangeText={formatDateInput}
                 placeholder="DD/MM/YYYY"
-                placeholderTextColor={colors.textLight}
+                placeholderTextColor="#9CA3AF"
                 keyboardType="numeric"
                 maxLength={10}
               />
@@ -290,17 +259,17 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
           )}
 
           {hasDueDate && (
-            <Text style={styles.notificationNote}>
+            <Text className="text-xs text-gray-400 text-center mt-2 italic">
               Recibiras una notificacion un dia antes y el dia del vencimiento
             </Text>
           )}
 
-          <View style={styles.buttonContainer}>
-            <GradientButton
+          <View className="mt-8">
+            <Button
               title="Guardar deuda"
               onPress={handleSave}
               loading={loading}
-              gradient={type === 'lent' ? 'success' : 'danger'}
+              variant={type === 'lent' ? 'success' : 'danger'}
               fullWidth
               size="large"
             />
@@ -310,156 +279,3 @@ export const AddDebtScreen: React.FC<AddDebtScreenProps> = ({ navigation, route 
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  placeholder: {
-    width: 40,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  personPreview: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-    ...shadows.small,
-  },
-  personName: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginLeft: spacing.md,
-  },
-  label: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginBottom: spacing.sm,
-    marginTop: spacing.md,
-  },
-  typeContainer: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  typeButton: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.lg,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  typeButtonText: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    marginTop: spacing.sm,
-  },
-  typeButtonSubtext: {
-    fontSize: fontSize.xs,
-    marginTop: 2,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: spacing.md,
-    fontSize: fontSize.md,
-    color: colors.textPrimary,
-  },
-  currencySymbol: {
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  amountInput: {
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-  },
-  dueDateToggle: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginTop: spacing.lg,
-    ...shadows.small,
-  },
-  dueDateToggleLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dueDateToggleText: {
-    fontSize: fontSize.md,
-    color: colors.textPrimary,
-  },
-  toggle: {
-    width: 50,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.border,
-    padding: 2,
-  },
-  toggleActive: {
-    backgroundColor: colors.primary,
-  },
-  toggleKnob: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.white,
-  },
-  toggleKnobActive: {
-    transform: [{ translateX: 22 }],
-  },
-  notificationNote: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-    fontStyle: 'italic',
-  },
-  buttonContainer: {
-    marginTop: spacing.xl,
-    paddingBottom: spacing.xl,
-  },
-});

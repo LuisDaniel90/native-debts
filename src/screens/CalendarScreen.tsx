@@ -2,16 +2,13 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   SafeAreaView,
   TouchableOpacity,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
-import { DebtMiniCard, EmptyState, Avatar } from '../components';
-import { colors, spacing, fontSize, borderRadius, shadows } from '../theme';
+import { EmptyState, Avatar } from '../components';
 import { formatCurrency, formatDate } from '../utils/format';
 import { Debt } from '../types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -73,54 +70,51 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
     return (
       <TouchableOpacity
         key={debt.id}
-        style={[styles.debtCard, shadows.small, isOverdue && styles.overdueCard]}
+        className={`bg-white rounded-xl mb-2 flex-row overflow-hidden ${isOverdue ? 'border border-red-200' : ''}`}
         onPress={() => navigation.navigate('DebtDetail', { debtId: debt.id })}
         activeOpacity={0.7}
       >
-        <LinearGradient
-          colors={isOwed ? colors.gradientDanger : colors.gradientSuccess}
-          style={styles.cardIndicator}
-        />
+        <View className={`w-1 ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`} />
 
-        <View style={styles.cardContent}>
-          <View style={styles.cardHeader}>
-            <View style={styles.personInfo}>
+        <View className="flex-1 p-4">
+          <View className="flex-row justify-between items-start">
+            <View className="flex-row items-center flex-1">
               <Avatar name={person.name} type={person.type} size="small" />
-              <View style={styles.personDetails}>
-                <Text style={styles.personName}>{person.name}</Text>
-                <Text style={styles.debtDescription} numberOfLines={1}>
+              <View className="ml-2 flex-1">
+                <Text className="text-base font-semibold text-gray-900">{person.name}</Text>
+                <Text className="text-sm text-gray-500 mt-0.5" numberOfLines={1}>
                   {debt.description}
                 </Text>
               </View>
             </View>
 
-            <View style={styles.amountContainer}>
-              <Text style={[styles.amount, { color: isOwed ? colors.danger : colors.success }]}>
+            <View className="items-end">
+              <Text className={`text-lg font-bold ${isOwed ? 'text-red-500' : 'text-emerald-500'}`}>
                 {formatCurrency(debt.currentBalance)}
               </Text>
-              <Text style={[styles.typeLabel, { color: isOwed ? colors.danger : colors.success }]}>
+              <Text className={`text-xs font-medium ${isOwed ? 'text-red-500' : 'text-emerald-500'}`}>
                 {isOwed ? 'Debo' : 'Me debe'}
               </Text>
             </View>
           </View>
 
-          <View style={styles.cardFooter}>
-            <View style={styles.dateContainer}>
+          <View className="flex-row justify-between items-center mt-3 pt-3 border-t border-gray-100">
+            <View className="flex-row items-center gap-1">
               <Ionicons
                 name={isOverdue ? 'alert-circle' : 'calendar'}
                 size={16}
-                color={isOverdue ? colors.danger : colors.warning}
+                color={isOverdue ? '#EF4444' : '#F59E0B'}
               />
-              <Text style={[styles.dueDate, isOverdue && styles.overdueDateText]}>
+              <Text className={`text-sm ${isOverdue ? 'text-red-500' : 'text-gray-500'}`}>
                 {formatDate(debt.dueDate!)}
               </Text>
             </View>
 
-            <View style={[
-              styles.daysRemaining,
-              isOverdue ? styles.daysOverdue : daysRemaining <= 3 ? styles.daysUrgent : styles.daysNormal
-            ]}>
-              <Text style={styles.daysText}>
+            <View className={`px-2 py-1 rounded-full ${
+              isOverdue ? 'bg-red-100' :
+              daysRemaining <= 3 ? 'bg-amber-100' : 'bg-primary/15'
+            }`}>
+              <Text className="text-xs font-semibold text-gray-900">
                 {isOverdue
                   ? `${Math.abs(daysRemaining)} dias vencido`
                   : daysRemaining === 0
@@ -140,10 +134,10 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
   const hasContent = overdueDebts.length > 0 || upcomingDebts.length > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Vencimientos</Text>
-        <Text style={styles.subtitle}>Proximos 30 dias</Text>
+    <SafeAreaView className="flex-1 bg-gray-50">
+      <View className="px-4 pt-4 pb-2">
+        <Text className="text-2xl font-bold text-gray-900">Vencimientos</Text>
+        <Text className="text-base text-gray-500 mt-1">Proximos 30 dias</Text>
       </View>
 
       {!hasContent ? (
@@ -161,18 +155,17 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
             ...upcomingDebts.map(d => ({ type: 'debt', debt: d, overdue: false })),
           ]}
           keyExtractor={(item, index) => item.type === 'header' ? `header-${index}` : (item as any).debt.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             if (item.type === 'header') {
               return (
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>{(item as any).title}</Text>
-                  <View style={[
-                    styles.countBadge,
-                    (item as any).title === 'Vencidas' && styles.countBadgeOverdue
-                  ]}>
-                    <Text style={styles.countText}>{(item as any).count}</Text>
+                <View className="flex-row items-center mt-4 mb-3">
+                  <Text className="text-lg font-semibold text-gray-900">{(item as any).title}</Text>
+                  <View className={`ml-2 px-2 py-0.5 rounded-full ${
+                    (item as any).title === 'Vencidas' ? 'bg-red-500' : 'bg-primary'
+                  }`}>
+                    <Text className="text-xs font-semibold text-white">{(item as any).count}</Text>
                   </View>
                 </View>
               );
@@ -184,148 +177,3 @@ export const CalendarScreen: React.FC<CalendarScreenProps> = ({ navigation }) =>
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  title: {
-    fontSize: fontSize.xxl,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    fontSize: fontSize.md,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  countBadge: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
-    marginLeft: spacing.sm,
-  },
-  countBadgeOverdue: {
-    backgroundColor: colors.danger,
-  },
-  countText: {
-    fontSize: fontSize.xs,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  debtCard: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    marginBottom: spacing.sm,
-    flexDirection: 'row',
-    overflow: 'hidden',
-  },
-  overdueCard: {
-    borderWidth: 1,
-    borderColor: colors.danger + '30',
-  },
-  cardIndicator: {
-    width: 4,
-  },
-  cardContent: {
-    flex: 1,
-    padding: spacing.md,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  personInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  personDetails: {
-    marginLeft: spacing.sm,
-    flex: 1,
-  },
-  personName: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  debtDescription: {
-    fontSize: fontSize.sm,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  amountContainer: {
-    alignItems: 'flex-end',
-  },
-  amount: {
-    fontSize: fontSize.lg,
-    fontWeight: '700',
-  },
-  typeLabel: {
-    fontSize: fontSize.xs,
-    fontWeight: '500',
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  dateContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  dueDate: {
-    fontSize: fontSize.sm,
-    color: colors.textSecondary,
-  },
-  overdueDateText: {
-    color: colors.danger,
-  },
-  daysRemaining: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  daysNormal: {
-    backgroundColor: colors.primary + '15',
-  },
-  daysUrgent: {
-    backgroundColor: colors.warning + '20',
-  },
-  daysOverdue: {
-    backgroundColor: colors.danger + '15',
-  },
-  daysText: {
-    fontSize: fontSize.xs,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-});

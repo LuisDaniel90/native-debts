@@ -6,6 +6,8 @@ export interface Person {
   name: string;
   type: PersonType;
   createdAt: string;
+  archived: boolean;
+  archivedAt?: string;
 }
 
 export interface Payment {
@@ -26,6 +28,8 @@ export interface Debt {
   dueDate?: string; // ISO string - fecha de vencimiento
   createdAt: string; // ISO string
   payments: Payment[];
+  archived: boolean;
+  archivedAt?: string;
 }
 
 // Para la vista agrupada por persona

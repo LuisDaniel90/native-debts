@@ -1,3 +1,4 @@
+import "./global.css";
 import React, { useEffect } from 'react';
 import { StatusBar, View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -14,6 +15,7 @@ import {
   DebtDetailScreen,
   CalendarScreen,
   StatsScreen,
+  ArchivedScreen,
 } from './src/screens';
 import { colors, borderRadius } from './src/theme';
 import { requestPermissions } from './src/services/notifications';
@@ -32,14 +34,22 @@ export type CalendarStackParamList = {
   DebtDetail: { debtId: string };
 };
 
+export type ArchivedStackParamList = {
+  ArchivedMain: undefined;
+  PersonDetail: { personId: string };
+  DebtDetail: { debtId: string };
+};
+
 export type RootTabParamList = {
   HomeTab: undefined;
   CalendarTab: undefined;
+  ArchivedTab: undefined;
   StatsTab: undefined;
 };
 
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const CalendarStack = createNativeStackNavigator<CalendarStackParamList>();
+const ArchivedStack = createNativeStackNavigator<ArchivedStackParamList>();
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
 // Home Stack Navigator
@@ -79,6 +89,21 @@ const CalendarStackScreen = () => (
     <CalendarStack.Screen name="CalendarMain" component={CalendarScreen} />
     <CalendarStack.Screen name="DebtDetail" component={DebtDetailScreen} />
   </CalendarStack.Navigator>
+);
+
+// Archived Stack Navigator
+const ArchivedStackScreen = () => (
+  <ArchivedStack.Navigator
+    screenOptions={{
+      headerShown: false,
+      contentStyle: { backgroundColor: colors.background },
+      animation: 'slide_from_right',
+    }}
+  >
+    <ArchivedStack.Screen name="ArchivedMain" component={ArchivedScreen} />
+    <ArchivedStack.Screen name="PersonDetail" component={PersonDetailScreen} />
+    <ArchivedStack.Screen name="DebtDetail" component={DebtDetailScreen} />
+  </ArchivedStack.Navigator>
 );
 
 // Custom Tab Bar Icon
@@ -138,6 +163,16 @@ export default function App() {
               tabBarLabel: 'Vencimientos',
               tabBarIcon: ({ focused }) => (
                 <TabIcon focused={focused} iconName={focused ? 'calendar' : 'calendar-outline'} />
+              ),
+            }}
+          />
+          <Tab.Screen
+            name="ArchivedTab"
+            component={ArchivedStackScreen}
+            options={{
+              tabBarLabel: 'Archivo',
+              tabBarIcon: ({ focused }) => (
+                <TabIcon focused={focused} iconName={focused ? 'archive' : 'archive-outline'} />
               ),
             }}
           />

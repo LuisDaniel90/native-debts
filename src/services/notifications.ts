@@ -16,7 +16,6 @@ Notifications.setNotificationHandler({
 
 export const requestPermissions = async (): Promise<boolean> => {
   if (!Device.isDevice) {
-    console.log('Las notificaciones solo funcionan en dispositivos fisicos');
     return false;
   }
 
@@ -29,7 +28,6 @@ export const requestPermissions = async (): Promise<boolean> => {
   }
 
   if (finalStatus !== 'granted') {
-    console.log('Permisos de notificacion denegados');
     return false;
   }
 

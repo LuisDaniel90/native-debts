@@ -2,20 +2,16 @@ import React from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   FlatList,
   TouchableOpacity,
   SafeAreaView,
   ActivityIndicator,
   StatusBar,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useApp } from '../context/AppContext';
 import { PersonCard, SummaryCard, EmptyState } from '../components';
-import { colors, spacing, fontSize, borderRadius, shadows } from '../theme';
-import { PersonWithDebts } from '../types';
 
 type RootStackParamList = {
   Home: undefined;
@@ -30,54 +26,61 @@ interface HomeScreenProps {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const { loading, getTotalOwed, getTotalLent, getPeopleWithDebts } = useApp();
+  const { loading, getTotalOwed, getTotalLent, people, getDebtsByPerson } = useApp();
 
-  const peopleWithDebts = getPeopleWithDebts();
-  const activePeople = peopleWithDebts.filter(p => p.debts.some(d => d.currentBalance > 0));
+  // Obtener todas las personas no archivadas con su información de deudas
+  const allPeopleWithDebts = people.map(person => {
+    const personDebts = getDebtsByPerson(person.id);
+    const activeDebts = personDebts.filter(d => d.currentBalance > 0);
+    const totalOwed = activeDebts.filter(d => d.type === 'owe').reduce((sum, d) => sum + d.currentBalance, 0);
+    const totalLent = activeDebts.filter(d => d.type === 'lent').reduce((sum, d) => sum + d.currentBalance, 0);
+    return {
+      ...person,
+      debts: personDebts,
+      balance: totalLent - totalOwed,
+    };
+  });
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View className="flex-1 justify-center items-center bg-gray-50">
+        <ActivityIndicator size="large" color="#6366F1" />
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+    <SafeAreaView className="flex-1 bg-gray-50">
+      <StatusBar barStyle="dark-content" backgroundColor="#F9FAFB" />
 
-      <View style={styles.header}>
+      {/* Header */}
+      <View className="flex-row justify-between items-center px-4 pt-4 pb-2">
         <View>
-          <Text style={styles.greeting}>Hola!</Text>
-          <Text style={styles.title}>Mis Finanzas</Text>
+          <Text className="text-gray-500 text-sm">Hola!</Text>
+          <Text className="text-2xl font-bold text-gray-900">Mis Finanzas</Text>
         </View>
         <TouchableOpacity
-          style={[styles.addButton, shadows.medium]}
+          className="w-12 h-12 bg-primary rounded-xl items-center justify-center shadow-md"
           onPress={() => navigation.navigate('AddPerson')}
         >
-          <LinearGradient
-            colors={colors.gradientPrimary}
-            style={styles.addButtonGradient}
-          >
-            <Ionicons name="person-add" size={20} color={colors.white} />
-          </LinearGradient>
+          <Ionicons name="person-add" size={22} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
+      {/* Lista */}
       <FlatList
-        data={activePeople}
+        data={allPeopleWithDebts}
         keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={styles.summarySection}>
+          <View className="mb-2">
             <SummaryCard totalOwed={getTotalOwed()} totalLent={getTotalLent()} />
 
-            {activePeople.length > 0 && (
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Personas</Text>
-                <Text style={styles.sectionCount}>{activePeople.length} activas</Text>
+            {allPeopleWithDebts.length > 0 && (
+              <View className="flex-row justify-between items-center mt-4 mb-2">
+                <Text className="text-lg font-semibold text-gray-900">Personas</Text>
+                <Text className="text-sm text-gray-400">{allPeopleWithDebts.length} registradas</Text>
               </View>
             )}
           </View>
@@ -99,67 +102,3 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  greeting: {
-    fontSize: fontSize.md,
-    color: colors.textSecondary,
-  },
-  title: {
-    fontSize: fontSize.xxl,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  addButton: {
-    borderRadius: borderRadius.md,
-  },
-  addButtonGradient: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xxl,
-    flexGrow: 1,
-  },
-  summarySection: {
-    marginBottom: spacing.sm,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  sectionCount: {
-    fontSize: fontSize.sm,
-    color: colors.textMuted,
-  },
-});

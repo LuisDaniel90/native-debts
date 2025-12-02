@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
@@ -12,13 +11,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
-import { Avatar, DebtMiniCard, EmptyState, GradientButton } from '../components';
-import { colors, spacing, fontSize, borderRadius, shadows } from '../theme';
+import { Avatar, DebtMiniCard, Button } from '../components';
 import { formatCurrency } from '../utils/format';
 import { DebtType } from '../types';
 
@@ -39,7 +36,7 @@ interface PersonDetailScreenProps {
 
 export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigation, route }) => {
   const { personId } = route.params;
-  const { getPersonById, getDebtsByPerson, deletePerson, addBulkPayment } = useApp();
+  const { getPersonById, getDebtsByPerson, archivePerson, unarchivePerson, addBulkPayment } = useApp();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentType, setPaymentType] = useState<DebtType>('owe');
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -50,8 +47,8 @@ export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigati
 
   if (!person) {
     return (
-      <SafeAreaView style={styles.container}>
-        <Text>Persona no encontrada</Text>
+      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
+        <Text className="text-gray-500">Persona no encontrada</Text>
       </SafeAreaView>
     );
   }
@@ -64,22 +61,37 @@ export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigati
   const totalLent = lentDebts.reduce((sum, d) => sum + d.currentBalance, 0);
   const balance = totalLent - totalOwed;
 
-  const handleDelete = () => {
-    Alert.alert(
-      'Eliminar persona',
-      `Se eliminaran todas las deudas y pagos de ${person.name}. Esta accion no se puede deshacer.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            await deletePerson(personId);
-            navigation.goBack();
+  const handleArchive = () => {
+    if (person.archived) {
+      Alert.alert(
+        'Restaurar persona',
+        `${person.name} volvera a estar visible en tu lista activa junto con todas sus deudas.`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Restaurar',
+            onPress: async () => {
+              await unarchivePerson(personId);
+            },
           },
-        },
-      ]
-    );
+        ]
+      );
+    } else {
+      Alert.alert(
+        'Archivar persona',
+        `${person.name} y todas sus deudas seran movidas al archivo. Podras restaurarlas en cualquier momento.`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Archivar',
+            onPress: async () => {
+              await archivePerson(personId);
+              navigation.goBack();
+            },
+          },
+        ]
+      );
+    }
   };
 
   const handleBulkPayment = async () => {
@@ -107,103 +119,109 @@ export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigati
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-gray-50">
+      {/* Header */}
+      <View className="flex-row justify-between items-center px-4 py-4">
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          className="w-10 h-10 items-center justify-center"
+        >
+          <Ionicons name="arrow-back" size={24} color="#374151" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Detalle</Text>
-        <TouchableOpacity onPress={handleDelete} style={styles.deleteButton}>
-          <Ionicons name="trash-outline" size={22} color={colors.danger} />
+        <Text className="text-lg font-semibold text-gray-900">Detalle</Text>
+        <TouchableOpacity onPress={handleArchive} className="w-10 h-10 items-center justify-center">
+          <Ionicons
+            name={person.archived ? "refresh-outline" : "archive-outline"}
+            size={22}
+            color={person.archived ? "#10B981" : "#F59E0B"}
+          />
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Perfil */}
-        <View style={styles.profileSection}>
+        <View className="items-center py-6">
           <Avatar name={person.name} type={person.type} size="large" />
-          <Text style={styles.personName}>{person.name}</Text>
-          {person.type === 'company' && (
-            <View style={styles.typeBadge}>
-              <Ionicons name="business-outline" size={12} color={colors.info} />
-              <Text style={styles.typeBadgeText}>Empresa</Text>
-            </View>
-          )}
+          <Text className="text-2xl font-bold text-gray-900 mt-4">{person.name}</Text>
+          <View className="flex-row gap-2 mt-2">
+            {person.type === 'company' && (
+              <View className="flex-row items-center gap-1 bg-blue-100 px-3 py-1 rounded-full">
+                <Ionicons name="business-outline" size={12} color="#3B82F6" />
+                <Text className="text-xs text-blue-500 font-medium">Empresa</Text>
+              </View>
+            )}
+            {person.archived && (
+              <View className="flex-row items-center gap-1 bg-amber-100 px-3 py-1 rounded-full">
+                <Ionicons name="archive" size={12} color="#F59E0B" />
+                <Text className="text-xs text-amber-600 font-medium">Archivado</Text>
+              </View>
+            )}
+          </View>
         </View>
 
-        {/* Balance */}
-        <LinearGradient
-          colors={balance >= 0 ? colors.gradientSuccess : colors.gradientDanger}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[styles.balanceCard, shadows.medium]}
-        >
-          <Text style={styles.balanceLabel}>Balance con {person.name}</Text>
-          <Text style={styles.balanceValue}>
+        {/* Balance Card */}
+        <View className={`mx-4 rounded-2xl p-5 items-center ${balance >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}>
+          <Text className="text-sm text-white/80 mb-1">Balance con {person.name}</Text>
+          <Text className="text-xl font-bold text-white">
             {balance >= 0 ? 'Te debe' : 'Le debes'} {formatCurrency(Math.abs(balance))}
           </Text>
-        </LinearGradient>
+        </View>
 
-        {/* Resumen rapido */}
-        <View style={styles.quickStats}>
+        {/* Stats Cards */}
+        <View className="flex-row px-4 gap-3 mt-4">
           <TouchableOpacity
-            style={[styles.statCard, shadows.small]}
+            className="flex-1 bg-white rounded-2xl p-4 items-center"
             onPress={() => totalOwed > 0 && openPaymentModal('owe')}
             disabled={totalOwed === 0}
           >
-            <View style={[styles.statIcon, { backgroundColor: colors.danger + '15' }]}>
-              <Ionicons name="arrow-up" size={20} color={colors.danger} />
+            <View className="w-10 h-10 bg-red-100 rounded-xl items-center justify-center mb-2">
+              <Ionicons name="arrow-up" size={20} color="#EF4444" />
             </View>
-            <Text style={styles.statLabel}>Le debo</Text>
-            <Text style={[styles.statValue, { color: colors.danger }]}>
+            <Text className="text-sm text-gray-500 mb-1">Le debo</Text>
+            <Text className="text-lg font-bold text-red-500">
               {formatCurrency(totalOwed)}
             </Text>
             {totalOwed > 0 && (
-              <Text style={styles.statAction}>Toca para pagar</Text>
+              <Text className="text-xs text-primary mt-2">Toca para pagar</Text>
             )}
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.statCard, shadows.small]}
+            className="flex-1 bg-white rounded-2xl p-4 items-center"
             onPress={() => totalLent > 0 && openPaymentModal('lent')}
             disabled={totalLent === 0}
           >
-            <View style={[styles.statIcon, { backgroundColor: colors.success + '15' }]}>
-              <Ionicons name="arrow-down" size={20} color={colors.success} />
+            <View className="w-10 h-10 bg-emerald-100 rounded-xl items-center justify-center mb-2">
+              <Ionicons name="arrow-down" size={20} color="#10B981" />
             </View>
-            <Text style={styles.statLabel}>Me debe</Text>
-            <Text style={[styles.statValue, { color: colors.success }]}>
+            <Text className="text-sm text-gray-500 mb-1">Me debe</Text>
+            <Text className="text-lg font-bold text-emerald-500">
               {formatCurrency(totalLent)}
             </Text>
             {totalLent > 0 && (
-              <Text style={styles.statAction}>Toca para cobrar</Text>
+              <Text className="text-xs text-primary mt-2">Toca para cobrar</Text>
             )}
           </TouchableOpacity>
         </View>
 
-        {/* Lista de deudas */}
-        <View style={styles.debtsSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Deudas activas</Text>
+        {/* Deudas Section */}
+        <View className="px-4 pt-6 pb-8">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-semibold text-gray-900">Deudas activas</Text>
             <TouchableOpacity
-              style={styles.addDebtButton}
+              className="flex-row items-center bg-primary px-4 py-2 rounded-xl gap-1"
               onPress={() => navigation.navigate('AddDebt', { personId })}
             >
-              <LinearGradient
-                colors={colors.gradientPrimary}
-                style={styles.addDebtGradient}
-              >
-                <Ionicons name="add" size={18} color={colors.white} />
-                <Text style={styles.addDebtText}>Nueva</Text>
-              </LinearGradient>
+              <Ionicons name="add" size={18} color="#FFFFFF" />
+              <Text className="text-sm font-semibold text-white">Nueva</Text>
             </TouchableOpacity>
           </View>
 
           {activeDebts.length === 0 ? (
-            <View style={styles.emptyDebts}>
-              <Ionicons name="document-text-outline" size={40} color={colors.textLight} />
-              <Text style={styles.emptyDebtsText}>Sin deudas activas</Text>
-              <Text style={styles.emptyDebtsSubtext}>
+            <View className="items-center py-8">
+              <Ionicons name="document-text-outline" size={40} color="#9CA3AF" />
+              <Text className="text-base font-semibold text-gray-500 mt-4">Sin deudas activas</Text>
+              <Text className="text-sm text-gray-400 mt-1">
                 Agrega una nueva deuda para comenzar
               </Text>
             </View>
@@ -228,66 +246,67 @@ export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigati
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          className="flex-1 bg-black/50 justify-end"
         >
           <TouchableOpacity
-            style={styles.modalDismiss}
+            className="flex-1"
             activeOpacity={1}
             onPress={() => setShowPaymentModal(false)}
           />
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+          <View className="bg-white rounded-t-3xl p-6 pb-10">
+            <View className="flex-row justify-between items-center mb-2">
+              <Text className="text-xl font-bold text-gray-900">
                 {paymentType === 'owe' ? 'Registrar pago' : 'Registrar cobro'}
               </Text>
               <TouchableOpacity onPress={() => setShowPaymentModal(false)}>
-                <Ionicons name="close" size={24} color={colors.textSecondary} />
+                <Ionicons name="close" size={24} color="#6B7280" />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              <Text style={styles.modalSubtitle}>
+              <Text className="text-base text-gray-500 mb-6">
                 {paymentType === 'owe'
                   ? `Pagar a ${person.name}`
                   : `Cobrar de ${person.name}`
                 }
               </Text>
 
-              <Text style={styles.modalLabel}>Monto</Text>
-              <View style={[styles.modalInputContainer, shadows.small]}>
-                <Text style={styles.currencySymbol}>$</Text>
+              <Text className="text-sm font-semibold text-gray-500 mb-2">Monto</Text>
+              <View className="flex-row items-center bg-gray-100 rounded-xl px-4 mb-1">
+                <Text className="text-xl font-semibold text-gray-400 mr-2">$</Text>
                 <TextInput
-                  style={styles.modalInput}
+                  className="flex-1 text-xl font-semibold text-gray-900 py-4"
                   value={paymentAmount}
                   onChangeText={setPaymentAmount}
                   placeholder="0"
-                  placeholderTextColor={colors.textLight}
+                  placeholderTextColor="#9CA3AF"
                   keyboardType="numeric"
                   autoFocus
                 />
               </View>
-              <Text style={styles.modalHint}>
+              <Text className="text-xs text-gray-400 mb-4">
                 Maximo: {formatCurrency(paymentType === 'owe' ? totalOwed : totalLent)}
               </Text>
 
-              <Text style={styles.modalLabel}>Nota (opcional)</Text>
+              <Text className="text-sm font-semibold text-gray-500 mb-2">Nota (opcional)</Text>
               <TextInput
-                style={[styles.modalInputContainer, styles.noteInput, shadows.small]}
+                className="bg-gray-100 rounded-xl px-4 py-4 text-base text-gray-900 min-h-[60px]"
                 value={paymentNote}
                 onChangeText={setPaymentNote}
                 placeholder="Ej: Pago parcial, transferencia..."
-                placeholderTextColor={colors.textLight}
+                placeholderTextColor="#9CA3AF"
                 multiline
+                textAlignVertical="top"
               />
 
-              <Text style={styles.distributionNote}>
+              <Text className="text-xs text-gray-400 text-center my-4 italic">
                 El pago se distribuira automaticamente a las deudas mas antiguas
               </Text>
 
-              <GradientButton
+              <Button
                 title={paymentType === 'owe' ? 'Registrar pago' : 'Registrar cobro'}
                 onPress={handleBulkPayment}
-                gradient={paymentType === 'owe' ? 'danger' : 'success'}
+                variant={paymentType === 'owe' ? 'danger' : 'success'}
                 fullWidth
                 size="large"
               />
@@ -298,235 +317,3 @@ export const PersonDetailScreen: React.FC<PersonDetailScreenProps> = ({ navigati
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  deleteButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scrollView: {
-    flex: 1,
-  },
-  profileSection: {
-    alignItems: 'center',
-    paddingVertical: spacing.lg,
-  },
-  personName: {
-    fontSize: fontSize.xxl,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginTop: spacing.md,
-  },
-  typeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    backgroundColor: colors.info + '15',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  typeBadgeText: {
-    fontSize: fontSize.xs,
-    color: colors.info,
-    fontWeight: '500',
-  },
-  balanceCard: {
-    marginHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    alignItems: 'center',
-  },
-  balanceLabel: {
-    fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.8)',
-    marginBottom: spacing.xs,
-  },
-  balanceValue: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  quickStats: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    alignItems: 'center',
-  },
-  statIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  statLabel: {
-    fontSize: fontSize.sm,
-    color: colors.textSecondary,
-    marginBottom: spacing.xs,
-  },
-  statValue: {
-    fontSize: fontSize.lg,
-    fontWeight: '700',
-  },
-  statAction: {
-    fontSize: fontSize.xs,
-    color: colors.primary,
-    marginTop: spacing.sm,
-  },
-  debtsSection: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  addDebtButton: {
-    borderRadius: borderRadius.md,
-    overflow: 'hidden',
-  },
-  addDebtGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  addDebtText: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  emptyDebts: {
-    alignItems: 'center',
-    paddingVertical: spacing.xl,
-  },
-  emptyDebtsText: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginTop: spacing.md,
-  },
-  emptyDebtsSubtext: {
-    fontSize: fontSize.sm,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalDismiss: {
-    flex: 1,
-  },
-  modalContent: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  modalTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  modalSubtitle: {
-    fontSize: fontSize.md,
-    color: colors.textSecondary,
-    marginBottom: spacing.lg,
-  },
-  modalLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  modalInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-  },
-  currencySymbol: {
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginRight: spacing.sm,
-  },
-  modalInput: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    paddingVertical: spacing.md,
-  },
-  noteInput: {
-    paddingVertical: spacing.md,
-    minHeight: 60,
-    textAlignVertical: 'top',
-  },
-  modalHint: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  distributionNote: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-    fontStyle: 'italic',
-  },
-});

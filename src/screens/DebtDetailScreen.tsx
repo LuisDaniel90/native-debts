@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
@@ -12,13 +11,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
-import { PaymentItem, GradientButton, Avatar } from '../components';
-import { colors, spacing, fontSize, borderRadius, shadows } from '../theme';
+import { PaymentItem, Button, Avatar } from '../components';
 import { formatCurrency, formatDate } from '../utils/format';
 
 type RootStackParamList = {
@@ -37,7 +34,7 @@ interface DebtDetailScreenProps {
 
 export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, route }) => {
   const { debtId } = route.params;
-  const { getDebtById, getPersonById, addPayment, deletePayment, deleteDebt } = useApp();
+  const { getDebtById, getPersonById, addPayment, deletePayment, archiveDebt, unarchiveDebt } = useApp();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentNote, setPaymentNote] = useState('');
@@ -47,15 +44,13 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
 
   if (!debt || !person) {
     return (
-      <SafeAreaView style={styles.container}>
-        <Text>Deuda no encontrada</Text>
+      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
+        <Text className="text-gray-500">Deuda no encontrada</Text>
       </SafeAreaView>
     );
   }
 
   const isOwed = debt.type === 'owe';
-  const statusColor = isOwed ? colors.danger : colors.success;
-  const gradientColors = isOwed ? colors.gradientDanger : colors.gradientSuccess;
   const totalPaid = debt.originalAmount - debt.currentBalance;
   const progress = (totalPaid / debt.originalAmount) * 100;
   const isPaid = debt.currentBalance === 0;
@@ -76,10 +71,27 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
       return;
     }
 
-    await addPayment(debtId, amount, paymentNote.trim() || undefined);
+    const { newBalance } = await addPayment(debtId, amount, paymentNote.trim() || undefined);
     setPaymentAmount('');
     setPaymentNote('');
     setShowPaymentModal(false);
+
+    if (newBalance === 0) {
+      Alert.alert(
+        'Deuda saldada',
+        'Esta deuda ha sido pagada completamente. ¿Deseas archivarla?',
+        [
+          { text: 'No, mantener visible', style: 'cancel' },
+          {
+            text: 'Si, archivar',
+            onPress: async () => {
+              await archiveDebt(debtId);
+              navigation.goBack();
+            },
+          },
+        ]
+      );
+    }
   };
 
   const handleDeletePayment = (paymentId: string) => {
@@ -97,124 +109,150 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
     );
   };
 
-  const handleDeleteDebt = () => {
-    Alert.alert(
-      'Eliminar deuda',
-      'Se eliminaran todos los pagos asociados',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            await deleteDebt(debtId);
-            navigation.goBack();
+  const handleArchiveDebt = () => {
+    if (debt.archived) {
+      Alert.alert(
+        'Restaurar deuda',
+        'La deuda volvera a estar visible en tu lista activa',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Restaurar',
+            onPress: async () => {
+              await unarchiveDebt(debtId);
+            },
           },
-        },
-      ]
-    );
+        ]
+      );
+    } else {
+      Alert.alert(
+        'Archivar deuda',
+        'La deuda sera movida al archivo. Podras restaurarla en cualquier momento.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Archivar',
+            onPress: async () => {
+              await archiveDebt(debtId);
+              navigation.goBack();
+            },
+          },
+        ]
+      );
+    }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-gray-50">
+      {/* Header */}
+      <View className="flex-row justify-between items-center px-4 py-4">
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          className="w-10 h-10 items-center justify-center"
+        >
+          <Ionicons name="arrow-back" size={24} color="#374151" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Detalle de deuda</Text>
-        <TouchableOpacity onPress={handleDeleteDebt} style={styles.deleteButton}>
-          <Ionicons name="trash-outline" size={22} color={colors.danger} />
+        <Text className="text-lg font-semibold text-gray-900">Detalle de deuda</Text>
+        <TouchableOpacity onPress={handleArchiveDebt} className="w-10 h-10 items-center justify-center">
+          <Ionicons
+            name={debt.archived ? "refresh-outline" : "archive-outline"}
+            size={22}
+            color={debt.archived ? "#10B981" : "#F59E0B"}
+          />
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Card principal */}
-        <LinearGradient
-          colors={gradientColors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.mainCard, shadows.large]}
-        >
-          <View style={styles.cardHeader}>
-            <View style={styles.statusBadge}>
+        <View className={`mx-4 rounded-2xl p-5 ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`}>
+          {/* Header del card */}
+          <View className="flex-row justify-between items-center mb-4">
+            <View className="flex-row items-center gap-1 bg-white/20 px-3 py-1 rounded-full">
               <Ionicons
                 name={isOwed ? 'arrow-up' : 'arrow-down'}
                 size={14}
-                color={colors.white}
+                color="#FFFFFF"
               />
-              <Text style={styles.statusText}>
+              <Text className="text-sm font-semibold text-white">
                 {isOwed ? 'Le debo' : 'Me debe'}
               </Text>
             </View>
-            {isPaid && (
-              <View style={styles.paidBadge}>
-                <Ionicons name="checkmark-circle" size={16} color={colors.white} />
-                <Text style={styles.paidText}>Pagado</Text>
-              </View>
-            )}
+            <View className="flex-row gap-1">
+              {debt.archived && (
+                <View className="flex-row items-center gap-1 bg-black/30 px-2 py-1 rounded-full">
+                  <Ionicons name="archive" size={14} color="#FFFFFF" />
+                  <Text className="text-sm font-semibold text-white">Archivado</Text>
+                </View>
+              )}
+              {isPaid && (
+                <View className="flex-row items-center gap-1 bg-white/30 px-2 py-1 rounded-full">
+                  <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                  <Text className="text-sm font-semibold text-white">Pagado</Text>
+                </View>
+              )}
+            </View>
           </View>
 
-          <View style={styles.personRow}>
+          {/* Persona */}
+          <View className="flex-row items-center mb-2">
             <Avatar name={person.name} type={person.type} size="small" />
-            <Text style={styles.personName}>{person.name}</Text>
+            <Text className="text-lg font-semibold text-white ml-2">{person.name}</Text>
           </View>
 
-          <Text style={styles.description}>{debt.description}</Text>
+          <Text className="text-base text-white/90 mb-4">{debt.description}</Text>
 
-          <View style={styles.amountSection}>
-            <View style={styles.amountRow}>
-              <Text style={styles.currentBalanceLabel}>Saldo pendiente</Text>
-              <Text style={styles.currentBalance}>
+          {/* Montos */}
+          <View className="mb-3">
+            <View className="flex-row justify-between items-baseline">
+              <Text className="text-sm text-white/70">Saldo pendiente</Text>
+              <Text className="text-3xl font-bold text-white">
                 {formatCurrency(debt.currentBalance)}
               </Text>
             </View>
-            <Text style={styles.originalAmount}>
+            <Text className="text-sm text-white/70 text-right">
               de {formatCurrency(debt.originalAmount)}
             </Text>
           </View>
 
-          <View style={styles.progressSection}>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${progress}%` }]} />
+          {/* Barra de progreso */}
+          <View className="mt-2">
+            <View className="h-2 bg-white/30 rounded-full overflow-hidden">
+              <View
+                className="h-full bg-white rounded-full"
+                style={{ width: `${progress}%` }}
+              />
             </View>
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressText}>
+            <View className="flex-row justify-between mt-2">
+              <Text className="text-sm text-white/80">
                 {formatCurrency(totalPaid)} pagado
               </Text>
-              <Text style={styles.progressText}>{progress.toFixed(0)}%</Text>
+              <Text className="text-sm text-white/80">{progress.toFixed(0)}%</Text>
             </View>
           </View>
-        </LinearGradient>
+        </View>
 
         {/* Info adicional */}
-        <View style={styles.infoSection}>
-          <View style={[styles.infoCard, shadows.small]}>
-            <Ionicons name="calendar-outline" size={20} color={colors.textMuted} />
-            <View style={styles.infoContent}>
-              <Text style={styles.infoLabel}>Fecha de creacion</Text>
-              <Text style={styles.infoValue}>{formatDate(debt.createdAt)}</Text>
+        <View className="px-4 mt-4 gap-2">
+          <View className="flex-row items-center bg-white rounded-xl p-4 gap-3">
+            <Ionicons name="calendar-outline" size={20} color="#9CA3AF" />
+            <View className="flex-1">
+              <Text className="text-xs text-gray-400">Fecha de creacion</Text>
+              <Text className="text-base font-semibold text-gray-900">{formatDate(debt.createdAt)}</Text>
             </View>
           </View>
 
           {hasDueDate && (
-            <View style={[
-              styles.infoCard,
-              shadows.small,
-              isOverdue && styles.infoCardOverdue
-            ]}>
+            <View className={`flex-row items-center rounded-xl p-4 gap-3 ${isOverdue ? 'bg-red-50' : 'bg-white'}`}>
               <Ionicons
                 name="alarm-outline"
                 size={20}
-                color={isOverdue ? colors.danger : colors.warning}
+                color={isOverdue ? '#EF4444' : '#F59E0B'}
               />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoLabel}>
+              <View className="flex-1">
+                <Text className="text-xs text-gray-400">
                   {isOverdue ? 'Vencido' : 'Fecha de vencimiento'}
                 </Text>
-                <Text style={[
-                  styles.infoValue,
-                  isOverdue && { color: colors.danger }
-                ]}>
+                <Text className={`text-base font-semibold ${isOverdue ? 'text-red-500' : 'text-gray-900'}`}>
                   {formatDate(debt.dueDate!)}
                 </Text>
               </View>
@@ -223,29 +261,24 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
         </View>
 
         {/* Pagos */}
-        <View style={styles.paymentsSection}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Historial de pagos</Text>
+        <View className="px-4 pt-6 pb-8">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-semibold text-gray-900">Historial de pagos</Text>
             {!isPaid && (
               <TouchableOpacity
-                style={styles.addPaymentButton}
+                className={`flex-row items-center px-4 py-2 rounded-xl gap-1 ${isOwed ? 'bg-red-500' : 'bg-emerald-500'}`}
                 onPress={() => setShowPaymentModal(true)}
               >
-                <LinearGradient
-                  colors={gradientColors}
-                  style={styles.addPaymentGradient}
-                >
-                  <Ionicons name="add" size={18} color={colors.white} />
-                  <Text style={styles.addPaymentText}>Pagar</Text>
-                </LinearGradient>
+                <Ionicons name="add" size={18} color="#FFFFFF" />
+                <Text className="text-sm font-semibold text-white">Pagar</Text>
               </TouchableOpacity>
             )}
           </View>
 
           {debt.payments.length === 0 ? (
-            <View style={styles.emptyPayments}>
-              <Ionicons name="wallet-outline" size={40} color={colors.textLight} />
-              <Text style={styles.emptyPaymentsText}>Sin pagos registrados</Text>
+            <View className="items-center py-8">
+              <Ionicons name="wallet-outline" size={40} color="#9CA3AF" />
+              <Text className="text-base text-gray-400 mt-4">Sin pagos registrados</Text>
             </View>
           ) : (
             [...debt.payments]
@@ -270,53 +303,53 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          className="flex-1 bg-black/50 justify-end"
         >
           <TouchableOpacity
-            style={styles.modalDismiss}
+            className="flex-1"
             activeOpacity={1}
             onPress={() => setShowPaymentModal(false)}
           />
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Registrar pago</Text>
+          <View className="bg-white rounded-t-3xl p-6 pb-10">
+            <View className="flex-row justify-between items-center mb-6">
+              <Text className="text-xl font-bold text-gray-900">Registrar pago</Text>
               <TouchableOpacity onPress={() => setShowPaymentModal(false)}>
-                <Ionicons name="close" size={24} color={colors.textSecondary} />
+                <Ionicons name="close" size={24} color="#6B7280" />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalLabel}>Monto del abono</Text>
-              <View style={[styles.modalInputContainer, shadows.small]}>
-                <Text style={styles.currencySymbol}>$</Text>
+              <Text className="text-sm font-semibold text-gray-500 mb-2">Monto del abono</Text>
+              <View className="flex-row items-center bg-gray-100 rounded-xl px-4 mb-1">
+                <Text className="text-xl font-semibold text-gray-400 mr-2">$</Text>
                 <TextInput
-                  style={styles.modalInput}
+                  className="flex-1 text-xl font-semibold text-gray-900 py-4"
                   value={paymentAmount}
                   onChangeText={setPaymentAmount}
                   placeholder="0"
-                  placeholderTextColor={colors.textLight}
+                  placeholderTextColor="#9CA3AF"
                   keyboardType="numeric"
                   autoFocus
                 />
               </View>
-              <Text style={styles.modalHint}>
+              <Text className="text-xs text-gray-400 mb-4">
                 Saldo pendiente: {formatCurrency(debt.currentBalance)}
               </Text>
 
-              <Text style={styles.modalLabel}>Nota (opcional)</Text>
+              <Text className="text-sm font-semibold text-gray-500 mb-2">Nota (opcional)</Text>
               <TextInput
-                style={[styles.modalInputContainer, styles.noteInput, shadows.small]}
+                className="bg-gray-100 rounded-xl px-4 py-4 text-base text-gray-900"
                 value={paymentNote}
                 onChangeText={setPaymentNote}
                 placeholder="Ej: Pago parcial, transferencia..."
-                placeholderTextColor={colors.textLight}
+                placeholderTextColor="#9CA3AF"
               />
 
-              <View style={styles.modalButtons}>
-                <GradientButton
+              <View className="mt-6">
+                <Button
                   title="Registrar pago"
                   onPress={handleAddPayment}
-                  gradient={isOwed ? 'danger' : 'success'}
+                  variant={isOwed ? 'danger' : 'success'}
                   fullWidth
                   size="large"
                 />
@@ -328,268 +361,3 @@ export const DebtDetailScreen: React.FC<DebtDetailScreenProps> = ({ navigation, 
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  deleteButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scrollView: {
-    flex: 1,
-  },
-  mainCard: {
-    margin: spacing.md,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  statusText: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  paidBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: borderRadius.full,
-  },
-  paidText: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  personRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  personName: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.white,
-    marginLeft: spacing.sm,
-  },
-  description: {
-    fontSize: fontSize.md,
-    color: 'rgba(255,255,255,0.9)',
-    marginBottom: spacing.lg,
-  },
-  amountSection: {
-    marginBottom: spacing.md,
-  },
-  amountRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-  },
-  currentBalanceLabel: {
-    fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  currentBalance: {
-    fontSize: fontSize.xxxl,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  originalAmount: {
-    fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.7)',
-    textAlign: 'right',
-  },
-  progressSection: {
-    marginTop: spacing.sm,
-  },
-  progressBar: {
-    height: 8,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: borderRadius.full,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: colors.white,
-    borderRadius: borderRadius.full,
-  },
-  progressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.sm,
-  },
-  progressText: {
-    fontSize: fontSize.sm,
-    color: 'rgba(255,255,255,0.8)',
-  },
-  infoSection: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  infoCardOverdue: {
-    backgroundColor: colors.danger + '10',
-  },
-  infoContent: {
-    flex: 1,
-  },
-  infoLabel: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-  },
-  infoValue: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  paymentsSection: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  addPaymentButton: {
-    borderRadius: borderRadius.md,
-    overflow: 'hidden',
-  },
-  addPaymentGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  addPaymentText: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  emptyPayments: {
-    alignItems: 'center',
-    paddingVertical: spacing.xl,
-  },
-  emptyPaymentsText: {
-    fontSize: fontSize.md,
-    color: colors.textMuted,
-    marginTop: spacing.md,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  modalDismiss: {
-    flex: 1,
-  },
-  modalContent: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: borderRadius.xxl,
-    borderTopRightRadius: borderRadius.xxl,
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  modalTitle: {
-    fontSize: fontSize.xl,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  modalLabel: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  modalInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-  },
-  currencySymbol: {
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textMuted,
-    marginRight: spacing.sm,
-  },
-  modalInput: {
-    flex: 1,
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    paddingVertical: spacing.md,
-  },
-  noteInput: {
-    paddingVertical: spacing.md,
-  },
-  modalHint: {
-    fontSize: fontSize.xs,
-    color: colors.textMuted,
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-  },
-  modalButtons: {
-    marginTop: spacing.md,
-  },
-});

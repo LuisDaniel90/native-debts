@@ -1,8 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, fontSize, borderRadius } from '../theme';
 
 interface EmptyStateProps {
   icon?: keyof typeof Ionicons.glyphMap;
@@ -16,47 +14,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   message
 }) => {
   return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={colors.gradientPrimary}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.iconContainer}
-      >
-        <Ionicons name={icon} size={40} color={colors.white} />
-      </LinearGradient>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.message}>{message}</Text>
+    <View className="flex-1 justify-center items-center px-8">
+      <View className="w-20 h-20 bg-gray-100 rounded-2xl items-center justify-center mb-4">
+        <Ionicons name={icon} size={36} color="#9CA3AF" />
+      </View>
+      <Text className="text-xl font-semibold text-gray-900 mb-2 text-center">
+        {title}
+      </Text>
+      <Text className="text-base text-gray-500 text-center leading-6">
+        {message}
+      </Text>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: borderRadius.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  title: {
-    fontSize: fontSize.xl,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-    textAlign: 'center',
-  },
-  message: {
-    fontSize: fontSize.md,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-});

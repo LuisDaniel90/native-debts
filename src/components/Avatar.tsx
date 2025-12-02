@@ -1,7 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fontSize, borderRadius } from '../theme';
+import { View, Text } from 'react-native';
 
 interface AvatarProps {
   name: string;
@@ -9,16 +7,16 @@ interface AvatarProps {
   type?: 'person' | 'company';
 }
 
-const sizeMap = {
-  small: 40,
-  medium: 52,
-  large: 72,
+const sizeClasses = {
+  small: 'w-10 h-10',
+  medium: 'w-12 h-12',
+  large: 'w-16 h-16',
 };
 
-const fontSizeMap = {
-  small: fontSize.md,
-  medium: fontSize.lg,
-  large: fontSize.xxl,
+const textSizeClasses = {
+  small: 'text-base',
+  medium: 'text-lg',
+  large: 'text-2xl',
 };
 
 export const Avatar: React.FC<AvatarProps> = ({
@@ -27,39 +25,13 @@ export const Avatar: React.FC<AvatarProps> = ({
   type = 'person'
 }) => {
   const initial = name.charAt(0).toUpperCase();
-  const dimension = sizeMap[size];
-  const textSize = fontSizeMap[size];
-
-  const gradientColors = type === 'company'
-    ? colors.gradientOcean
-    : colors.gradientPrimary;
+  const bgColor = type === 'company' ? 'bg-blue-500' : 'bg-primary';
 
   return (
-    <LinearGradient
-      colors={gradientColors}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[
-        styles.container,
-        {
-          width: dimension,
-          height: dimension,
-          borderRadius: dimension / 2,
-        },
-      ]}
-    >
-      <Text style={[styles.initial, { fontSize: textSize }]}>{initial}</Text>
-    </LinearGradient>
+    <View className={`${sizeClasses[size]} ${bgColor} rounded-full items-center justify-center`}>
+      <Text className={`${textSizeClasses[size]} text-white font-semibold`}>
+        {initial}
+      </Text>
+    </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  initial: {
-    color: colors.textOnGradient,
-    fontWeight: '600',
-  },
-});

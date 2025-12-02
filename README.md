@@ -7,6 +7,7 @@ Aplicacion movil para gestionar deudas personales. Registra a quien le debes, qu
 - **Gestion de personas/empresas**: Agrega contactos y asocia multiples deudas a cada uno
 - **Registro de deudas**: Tipo "Me debe" o "Le debo", con descripcion, monto y fecha de vencimiento opcional
 - **Pagos**: Registra abonos individuales o pagos en lote (distribucion automatica a deudas mas antiguas)
+- **Archivado**: Archiva deudas saldadas y personas inactivas. No se permite borrar, solo archivar y restaurar
 - **Notificaciones**: Alertas 1 dia antes y el dia del vencimiento
 - **Estadisticas**: Dashboard con resumen de balances
 - **Almacenamiento local**: SQLite, sin necesidad de internet ni login
@@ -15,6 +16,7 @@ Aplicacion movil para gestionar deudas personales. Registra a quien le debes, qu
 
 - React Native + Expo SDK 54
 - TypeScript
+- NativeWind v4 (Tailwind CSS para React Native)
 - expo-sqlite (base de datos local)
 - expo-notifications (notificaciones push)
 - expo-linear-gradient (UI con gradientes)
@@ -80,7 +82,8 @@ src/
 │   ├── AddDebtScreen.tsx
 │   ├── DebtDetailScreen.tsx
 │   ├── CalendarScreen.tsx
-│   └── StatsScreen.tsx
+│   ├── StatsScreen.tsx
+│   └── ArchivedScreen.tsx
 ├── services/
 │   └── notifications.ts  # Servicio de notificaciones
 ├── storage/
@@ -97,11 +100,11 @@ src/
 
 SQLite con 3 tablas:
 
-- **people**: id, name, type, createdAt
-- **debts**: id, personId, type, description, originalAmount, currentBalance, dueDate, createdAt
+- **people**: id, name, type, createdAt, archived, archivedAt
+- **debts**: id, personId, type, description, originalAmount, currentBalance, dueDate, createdAt, archived, archivedAt
 - **payments**: id, debtId, amount, date, note
 
-Archivo: `debts_v2.db` (almacenado localmente en el dispositivo)
+Archivo: `debts_v4.db` (almacenado localmente en el dispositivo)
 
 ## Scripts
 
